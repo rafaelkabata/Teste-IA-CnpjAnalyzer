@@ -118,8 +118,21 @@ class RiskAnalyzerAgent:
         # Limit total_score to maximum of 100
         total_score = min(total_score, 100)
 
+        # Apply blocking rules before classification
+        blocking_rule_applied, blocking_reason = self._check_blocking_rules(cnpj_data, risk_metrics)
+
+        if blocking_rule_applied:
+            # Override score to 0 if blocking rule triggered
+            total_score = 0
+            self.logger.warning(
+                "blocking_rule_applied",
+                cnpj=cnpj,
+                reason=blocking_reason,
+                original_score=total_score
+            )
+
         # Determine classification
-        classification = self._classify(total_score)
+        classification = self._classify(total_score, blocking_reason if blocking_rule_applied else None)
 
         result = {
             "risk_metrics": risk_metrics,
@@ -137,16 +150,68 @@ class RiskAnalyzerAgent:
 
         return result
 
-    def _classify(self, total_score: int) -> dict[str, Any]:
+    def _check_blocking_rules(
+        self, cnpj_data: dict[str, Any], risk_metrics: dict[str, Any]
+    ) -> tuple[bool, str | None]:
+        """
+        Check for critical blocking rules that override score.
+
+        Blocking conditions (REPROVAÇÃO AUTOMÁTICA):
+        1. Situação Cadastral: BAIXADA, NULA, INAPTA
+        2. Situação Especial: Falência, Liquidação, Intervenção
+        3. CNAE: Sem atividade educacional
+
+        Args:
+            cnpj_data: Company data
+            risk_metrics: Calculated metrics
+
+        Returns:
+            Tuple of (blocking_applied: bool, reason: str | None)
+        """
+        # Rule 1: Critical cadastral status
+        situacao = cnpj_data.get("situacao_cadastral", "").upper()
+        critical_statuses = ["BAIXADA", "NULA", "INAPTA"]
+
+        if situacao in critical_statuses:
+            return (True, f"🚫 BLOQUEIO: Situação cadastral {situacao} - empresa inativa ou irregular")
+
+        # Rule 2: Special situations (bankruptcy, liquidation)
+        situacao_especial = cnpj_data.get("situacao_especial", "").upper()
+        critical_special = ["FALÊNCIA", "LIQUIDAÇÃO", "INTERVENÇÃO"]
+
+        if any(keyword in situacao_especial for keyword in critical_special):
+            return (True, f"🚫 BLOQUEIO: Situação especial crítica - {situacao_especial}")
+
+        # Rule 3: No educational CNAE (critical for IES)
+        cnae_metric = risk_metrics.get("metric_5_cnae_match", {})
+        cnae_score = cnae_metric.get("score", 0)
+
+        if cnae_score <= 0:  # No educational CNAE found
+            return (True, "🚫 BLOQUEIO: CNAE incompatível - empresa sem atividade educacional")
+
+        return (False, None)
+
+    def _classify(self, total_score: int, blocking_reason: str | None = None) -> dict[str, Any]:
         """
         Classify risk level based on total score (0-100 scale).
 
         Args:
             total_score: Aggregate score from all metrics (capped at 100)
+            blocking_reason: Reason if blocking rule was applied
 
         Returns:
             Dictionary with classification details
         """
+        # If blocking rule applied, force RISCO ELEVADO
+        if blocking_reason:
+            return {
+                "level": "RISCO ELEVADO",
+                "score": 0,
+                "threshold": {"min": 0, "max": 59},
+                "description": blocking_reason,
+                "blocked": True,
+            }
+
         for level, (min_score, max_score) in self.THRESHOLDS.items():
             if min_score <= total_score <= max_score:
                 return {
@@ -154,6 +219,7 @@ class RiskAnalyzerAgent:
                     "score": total_score,
                     "threshold": {"min": min_score, "max": max_score},
                     "description": self._get_description(level),
+                    "blocked": False,
                 }
 
         # Fallback for scores below 0 (edge case)
@@ -162,6 +228,7 @@ class RiskAnalyzerAgent:
             "score": max(0, total_score),
             "threshold": {"min": 0, "max": 59},
             "description": "Risco elevado - múltiplas irregularidades",
+            "blocked": False,
         }
 
     def _get_description(self, level: str) -> str:
