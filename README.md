@@ -1,225 +1,947 @@
-# CNPJ Analyzer IES - Backend
+# CNPJ Analyzer IES - Análise Automatizada com IA Multi-Agente
 
-Sistema automatizado de análise de CNPJ para Instituições de Ensino Superior (IES).
+> Sistema inteligente de análise de CNPJ para Instituições de Ensino Superior, reduzindo tempo de análise de 30 minutos para menos de 30 segundos.
 
-## Visão Geral
+## 📋 Índice
 
-Este sistema automatiza a análise de registros de empresas brasileiras (CNPJs) para instituições de ensino, reduzindo o tempo de análise de 30 minutos para menos de 30 segundos. Utiliza uma arquitetura de IA multi-agente para coletar dados, analisar riscos usando 8 métricas ponderadas e gerar relatórios profissionais em PDF.
+- [1. Visão Geral da Solução](#1-visão-geral-da-solução)
+- [2. Arquitetura de Agentes](#2-arquitetura-de-agentes)
+- [3. Estratégia de Análise](#3-estratégia-de-análise)
+- [4. Stack Tecnológico](#4-stack-tecnológico)
+- [5. Estratégia de Implementação](#5-estratégia-de-implementação)
+- [6. Observabilidade e Monitoramento](#6-observabilidade-e-monitoramento)
+- [7. Guia de Instalação](#7-guia-de-instalação)
 
-## Stack Tecnológico
+---
 
-- **Framework:** FastAPI 0.109+ (Python 3.11+)
-- **Orquestração de IA:** LangGraph 0.0.26 + LangChain 0.1.11
-- **LLM:** Claude Haiku (principal) / GPT-4-mini (fallback)
-- **Database:** PostgreSQL 15.x (via Supabase)
-- **Geração de PDF:** ReportLab 4.0.9
-- **Web Scraping:** Playwright 1.41.0
-- **Storage:** S3-compatible (boto3)
-- **Testes:** pytest 8.0+ (cobertura mínima de 70%)
+## 1. Visão Geral da Solução
 
-## Início Rápido
+### 1.1 Descrição de Alto Nível
 
-### Pré-requisitos
+O CNPJ Analyzer é uma solução baseada em **arquitetura de IA multi-agente** que automatiza a análise de viabilidade de parcerias com Instituições de Ensino Superior (IES). O sistema consome dados de múltiplas fontes públicas, aplica critérios objetivos de risco através de 8 métricas ponderadas, e gera decisões justificadas em linguagem natural usando Large Language Models (LLMs).
+
+### 1.2 Principais Componentes
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        API REST (FastAPI)                        │
+│                     Endpoints /analyze, /reports                 │
+└────────────────────┬────────────────────────────────────────────┘
+                     │
+         ┌───────────▼──────────────┐
+         │  Analysis Orchestrator    │
+         │     (LangGraph)           │
+         └───────────┬──────────────┘
+                     │
+        ┌────────────┼────────────┐
+        │            │            │
+┌───────▼──────┐ ┌──▼────────┐ ┌▼──────────────┐
+│Data Collector│ │   Risk    │ │   Decision    │
+│    Agent     │ │  Analyzer │ │    Engine     │
+│              │ │   Agent   │ │    (LLM)      │
+└──────┬───────┘ └─────┬─────┘ └───────┬───────┘
+       │               │               │
+   ┌───▼───┐      ┌────▼────┐    ┌────▼────┐
+   │ReceitaWS│     │8 Metrics│    │Claude   │
+   │e-MEC   │     │Calculators│   │Haiku    │
+   └────────┘     └─────────┘    └─────────┘
+```
+
+### 1.3 Comunicação Entre Componentes
+
+1. **API Layer → Orchestrator**: Requisições HTTP síncronas (REST)
+2. **Orchestrator → Agents**: Chamadas assíncronas via LangGraph state machine
+3. **Agents → External APIs**: HTTP requests com circuit breaker e retry logic
+4. **Agents → LLMs**: Chamadas via LangChain com fallback (Claude → GPT-4)
+5. **State Persistence**: PostgreSQL para armazenamento de análises e resultados
+
+**Padrões de Comunicação:**
+- **Request/Response** para APIs síncronas
+- **State Machine** (LangGraph) para orquestração de agentes
+- **Event-driven** para logging e observabilidade (Sentry, estrutlog)
+
+---
+
+## 2. Arquitetura de Agentes
+
+### 2.1 Agentes Propostos
+
+O sistema implementa **3 agentes especializados** orquestrados por um workflow LangGraph:
+
+#### **Agent 1: Data Collector**
+**Responsabilidade:** Coleta e enriquecimento de dados de CNPJ
+
+**Fontes de Dados:**
+- ReceitaWS API (dados cadastrais, situação, capital social)
+- e-MEC (credenciamento de IES, reconhecimento de cursos)
+- CNPJs públicos (natureza jurídica, CNAEs)
+
+**Saída:** Objeto estruturado `CNPJData` com todos os dados brutos coletados
+
+**Tratamento de Falhas:**
+- Circuit breaker para APIs indisponíveis
+- Retry com backoff exponencial (3 tentativas)
+- Fallback: dados parciais marcados como "incompletos"
+
+#### **Agent 2: Risk Analyzer**
+**Responsabilidade:** Cálculo objetivo de score de risco (0-100 pontos)
+
+**Entradas:** Dados coletados pelo Data Collector
+
+**Processamento:**
+- Executa 8 calculadoras de métricas independentes
+- Cada métrica retorna: `{score: 0-100, weight: float, justification: string}`
+- Agrega scores ponderados: `Σ(score × weight)`
+
+**Métricas Implementadas:**
+1. **Situação Cadastral** (peso 0.25) - ATIVA = 100, SUSPENSA = 50, BAIXADA = 0
+2. **Tempo de Registro** (peso 0.10) - Escala linear: <1 ano = 0, >10 anos = 100
+3. **Capital Social** (peso 0.15) - Thresholds: <R$50k=0, R$100k=50, R$500k=100
+4. **Natureza Jurídica** (peso 0.10) - S.A. = 100, LTDA = 80, outros = 60
+5. **Match de CNAE** (peso 0.15) - Verifica CNAEs educacionais (8511, 8512, 8513)
+6. **Credenciamento e-MEC** (peso 0.15) - Ativa=100, Em Processo=50, Sem Cred.=0
+7. **Qualidade de Contato** (peso 0.05) - Valida email/telefone cadastrados
+8. **Situação Especial** (peso 0.05) - Falência/Recup. Judicial = 0, Normal = 100
+
+**Saída:** `RiskMetrics` com score total e breakdown detalhado
+
+#### **Agent 3: Decision Engine (LLM-Powered)**
+**Responsabilidade:** Geração de decisão final e justificativa em linguagem natural
+
+**Entradas:**
+- Dados brutos do CNPJ
+- Scores calculados pelo Risk Analyzer
+
+**Processamento:**
+- Prompt engineering com Claude Haiku (fallback: GPT-4-mini)
+- Context window: ~4k tokens (dados + métricas + template)
+- Temperature: 0.3 (determinístico)
+
+**Saída:** `Decision` contendo:
+```python
+{
+  "approved": bool,
+  "classification": {
+    "level": "APROVADO" | "ATENÇÃO" | "REPROVADO",
+    "description": str
+  },
+  "justification": str,  # 3-5 parágrafos
+  "recommendations": List[str]  # 2-3 itens
+}
+```
+
+**Thresholds de Classificação:**
+- **APROVADO**: score ≥ 80
+- **ATENÇÃO**: 60 ≤ score < 80
+- **REPROVADO**: score < 60
+
+### 2.2 Fluxo de Informação (LangGraph Workflow)
+
+```python
+START
+  │
+  ▼
+┌─────────────────┐
+│ collect_data    │  ← Data Collector Agent
+└────────┬────────┘
+         │ [CNPJData]
+         ▼
+┌─────────────────┐
+│ analyze_risk    │  ← Risk Analyzer Agent
+└────────┬────────┘
+         │ [RiskMetrics]
+         ▼
+┌─────────────────┐
+│ make_decision   │  ← Decision Engine
+└────────┬────────┘
+         │ [Decision]
+         ▼
+┌─────────────────┐
+│ generate_pdf    │  ← PDF Report Generator
+└────────┬────────┘
+         │
+         ▼
+       END
+```
+
+**Estados Intermediários:**
+- Cada agente atualiza o `state` compartilhado (dict)
+- Falhas em qualquer etapa param o workflow e retornam erro estruturado
+- State é persistido em PostgreSQL após cada transição
+
+### 2.3 Justificativa das Escolhas
+
+**Por que LangGraph?**
+- Orquestração declarativa de agentes (vs. código imperativo)
+- Rastreabilidade: cada transição de estado é logada
+- Resilience: retry automático, checkpoints, rollback
+
+**Por que separar em 3 agentes?**
+- **Separation of Concerns**: dados ≠ análise ≠ decisão
+- **Testabilidade**: cada agente pode ser testado isoladamente
+- **Escalabilidade**: agentes podem ser paralelizados no futuro
+- **Manutenibilidade**: mudanças em métricas não afetam coleta de dados
+
+**Por que LLM apenas no final?**
+- Custo: LLMs são caros (Claude Haiku ~$0.25/1M tokens)
+- Determinismo: Cálculos numéricos devem ser exatos, não probabilísticos
+- Auditabilidade: Métricas objetivas são rastreáveis; justificativas LLM são interpretativas
+
+---
+
+## 3. Estratégia de Análise
+
+### 3.1 Dados Analisados
+
+**Fontes Primárias:**
+1. **ReceitaWS API** (`GET /cnpj/{cnpj}`)
+   - Razão social, nome fantasia
+   - Situação cadastral + data da situação
+   - Data de abertura
+   - Capital social declarado
+   - Natureza jurídica (código e descrição)
+   - CNAEs (principal + secundários)
+   - Endereço completo
+   - Email e telefone
+
+2. **e-MEC Portal** (Web Scraping com Playwright)
+   - Status de credenciamento (Ativa, Em Processo, Não Credenciada)
+   - Cursos reconhecidos
+   - Modalidades (presencial, EAD)
+   - Conceito institucional (CI) se disponível
+
+**Dados Derivados (Calculados):**
+- Tempo de atividade (anos desde abertura)
+- Match de CNAEs educacionais (booleano + lista de códigos)
+- Completude de dados cadastrais (% de campos preenchidos)
+
+### 3.2 Critérios de Classificação
+
+**Sistema de Scoring Ponderado:**
+
+| Métrica                  | Peso | Critério de Aprovação                     |
+|--------------------------|------|-------------------------------------------|
+| Situação Cadastral       | 0.25 | ATIVA = aprovado, outros = reprovado      |
+| Tempo de Registro        | 0.10 | >5 anos = bom, <1 ano = risco             |
+| Capital Social           | 0.15 | >R$500k = ótimo, <R$50k = alto risco      |
+| Natureza Jurídica        | 0.10 | S.A./EIRELI = melhor, MEI = inadequado    |
+| Match CNAE Educacional   | 0.15 | 100% match = aprovado, 0% = reprovado     |
+| Credenciamento e-MEC     | 0.15 | Ativa = aprovado, sem credenc. = reprovado|
+| Qualidade de Contato     | 0.05 | Email + tel válidos = ok                  |
+| Situação Especial        | 0.05 | Falência/Recup. Judicial = bloqueio       |
+
+**Fórmula de Score Final:**
+```python
+total_score = min(100, Σ(metric.score × metric.weight))
+```
+
+**Regras de Bloqueio (overrides):**
+- Situação cadastral != ATIVA → automático REPROVADO (independente do score)
+- Situação especial = "Falência" → automático REPROVADO
+- Sem CNAE educacional → automático REPROVADO
+
+### 3.3 Decisão Final
+
+**Processo de Decisão:**
+
+1. **Análise Quantitativa (Risk Analyzer)**
+   - Calcula score 0-100
+   - Aplica regras de bloqueio
+   - Gera classificação preliminar
+
+2. **Análise Qualitativa (Decision Engine - LLM)**
+   - Recebe dados brutos + scores
+   - Gera narrativa explicativa
+   - Identifica nuances não captadas por métricas
+   - Propõe recomendações de due diligence
+
+3. **Consolidação**
+   - Se regra de bloqueio = TRUE: `approved = False` (override)
+   - Caso contrário: `approved = (score >= 80)`
+   - Justificativa combina: scores objetivos + análise LLM
+
+### 3.4 Formato de Saída
+
+**JSON Response (`/api/analyze`):**
+```json
+{
+  "id": "uuid",
+  "cnpj": "12.345.678/0001-90",
+  "status": "completed",
+  "total_score": 87.5,
+  "classification": {
+    "level": "APROVADO",
+    "description": "IES com credenciamento ativo e situação cadastral regular"
+  },
+  "decision": {
+    "approved": true,
+    "justification": "A UNIVERSIDADE EXEMPLO S.A. apresenta excelente perfil...",
+    "recommendations": [
+      "Validar documentação de credenciamento no e-MEC",
+      "Confirmar ausência de processos trabalhistas pendentes"
+    ]
+  },
+  "risk_metrics": {
+    "cadastral_status": {"score": 100, "weight": 0.25, "justification": "..."},
+    "registration_time": {"score": 95, "weight": 0.10, "justification": "..."},
+    ...
+  },
+  "company_data": {
+    "razao_social": "UNIVERSIDADE EXEMPLO S.A.",
+    "situacao_cadastral": "ATIVA",
+    "capital_social": "5000000.00",
+    ...
+  },
+  "pdf_url": "https://s3.../report_uuid.pdf",
+  "analyzed_at": "2025-10-19T12:34:56Z"
+}
+```
+
+**Relatório PDF:**
+- Header com logo configurável
+- Seção 1: Dados cadastrais da empresa
+- Seção 2: Classificação e score visual (badge colorido)
+- Seção 3: Justificativa narrativa (2-4 parágrafos)
+- Seção 4: Breakdown de métricas (tabela)
+- Seção 5: Recomendações (bullet points)
+- Footer: timestamp, watermark "CONFIDENCIAL"
+
+---
+
+## 4. Stack Tecnológico
+
+### 4.1 Backend
+
+| Categoria          | Tecnologia           | Versão  | Justificativa                                    |
+|--------------------|----------------------|---------|--------------------------------------------------|
+| **Framework**      | FastAPI              | 0.109+  | Performance (async), auto-docs (OpenAPI), type hints |
+| **Linguagem**      | Python               | 3.11+   | Ecossistema ML/AI maduro, produtividade          |
+| **Orquestração IA**| LangGraph            | 0.0.26  | State machines para workflows complexos          |
+|                    | LangChain            | 0.1.11  | Abstrações para LLMs, prompt templates           |
+| **LLMs**           | Claude Haiku         | 3.5     | Custo/performance (principal)                    |
+|                    | GPT-4-mini           | -       | Fallback para redundância                        |
+| **Database**       | PostgreSQL           | 15.x    | ACID, estruturação de dados, histó rico          |
+| **ORM**            | SQLAlchemy           | 2.0+    | Type-safe, migrations (Alembic)                  |
+| **PDF Generation** | ReportLab            | 4.0.9   | Controle fino de layout, renderização rápida     |
+| **Web Scraping**   | Playwright           | 1.41.0  | Headless browser, suporta JavaScript (e-MEC)     |
+| **HTTP Client**    | httpx                | 0.26.0  | Async, connection pooling, retry                 |
+| **Validation**     | Pydantic             | 2.5+    | Type safety, auto-validation, serialização       |
+| **Testing**        | pytest               | 8.0+    | Fixtures, mocking, cobertura                     |
+| **Logging**        | structlog            | 24.1+   | Logs estruturados (JSON), context injection      |
+| **Monitoring**     | Sentry               | 1.40+   | Error tracking, performance monitoring           |
+
+### 4.2 Frontend (Opcional - já implementado)
+
+| Categoria       | Tecnologia    | Versão | Justificativa                          |
+|-----------------|---------------|--------|----------------------------------------|
+| **Framework**   | Next.js       | 14+    | SSR, file-based routing, otimizações   |
+| **Linguagem**   | TypeScript    | 5+     | Type safety, melhor DX                 |
+| **UI**          | React         | 18+    | Componentização, ecossistema           |
+
+### 4.3 Infraestrutura
+
+| Serviço       | Provider Sugerido | Tier          | Custo Estimado/Mês |
+|---------------|-------------------|---------------|--------------------|
+| **Hosting**   | Railway/Render    | Free/Hobby    | $0-7               |
+| **Database**  | Supabase          | Free          | $0 (500MB)         |
+| **Storage**   | AWS S3            | Free tier     | $0 (<5GB)          |
+| **Monitoring**| Sentry            | Free          | $0 (5k events/mês) |
+
+### 4.4 Justificativa de Escolhas Técnicas
+
+**Por que FastAPI?**
+- **Performance:** 10-20x mais rápido que Flask (benchmarks uvicorn)
+- **Developer Experience:** Auto-geração de docs, validação automática
+- **Async nativo:** Crucial para I/O-bound tasks (APIs externas, LLMs)
+
+**Por que Python?**
+- Ecossistema de IA/ML mais maduro (LangChain, transformers, etc)
+- Curva de aprendizado menor para cientistas de dados
+- Bibliotecas robustas: ReportLab (PDF), Playwright (scraping)
+
+**Por que Claude Haiku?**
+- **Custo:** ~$0.25/1M tokens (vs GPT-4: $30/1M)
+- **Latência:** ~500ms (vs GPT-4: 2-3s)
+- **Qualidade:** Suficiente para geração de justificativas estruturadas
+
+**Por que PostgreSQL?**
+- ACID compliance para auditoria
+- JSONB para armazenar análises complexas
+- Full-text search para buscas em justificativas
+- Supabase oferece tier gratuito generoso
+
+**Por que LangGraph (não apenas LangChain)?**
+- LangChain: ótimo para chains lineares, ruim para fluxos condicionais
+- LangGraph: state machines explícitas, retry logic, checkpoints
+- Rastreabilidade: cada transição é logada automaticamente
+
+### 4.5 Considerações de Custo
+
+**Estimativa Mensal (100 análises/dia, ~3k/mês):**
+
+| Item                    | Quantidade        | Custo Unitário    | Total/Mês |
+|-------------------------|-------------------|-------------------|-----------|
+| Claude Haiku tokens     | ~1.5M tokens      | $0.25/1M          | $0.38     |
+| ReceitaWS API calls     | 3k requests       | Grátis            | $0        |
+| e-MEC scraping          | 3k page loads     | Custo computacional| $2-5      |
+| PostgreSQL (Supabase)   | <500MB            | Grátis            | $0        |
+| S3 Storage              | ~300MB (PDFs)     | $0.023/GB         | $0.01     |
+| Hosting (Railway)       | 1 app             | Hobby tier        | $5        |
+| Sentry                  | <5k events        | Grátis            | $0        |
+| **TOTAL**               |                   |                   | **~$5-10**|
+
+**Otimizações de Custo:**
+- Cache de resultados e-MEC (90% hit rate esperado)
+- Batch processing para reduzir cold starts
+- GPT-4-mini fallback (20% mais barato que Claude)
+- Compressão de PDFs antes de upload no S3
+
+---
+
+## 5. Estratégia de Implementação
+
+### 5.1 MVP (Mínimo Viável)
+
+**Funcionalidades Core:**
+
+✅ **Fase 1 (2 semanas):** Coleta de Dados + Análise Básica
+- [ ] API endpoint `POST /analyze` (síncrono, timeout 30s)
+- [ ] Integração ReceitaWS (dados cadastrais)
+- [ ] Cálculo de 4 métricas essenciais:
+  - Situação cadastral
+  - Tempo de registro
+  - Capital social
+  - Match de CNAE
+- [ ] Decisão binária (APROVADO/REPROVADO) baseada em thresholds
+- [ ] Response JSON estruturado
+- [ ] Testes unitários para métricas
+
+✅ **Fase 2 (1 semana):** LLM + PDF
+- [ ] Integração Claude Haiku (justificativas)
+- [ ] Gerador de PDF básico (ReportLab)
+- [ ] Endpoint `GET /reports/{id}/pdf`
+- [ ] Storage local (./reports)
+
+✅ **Fase 3 (1 semana):** Web Scraping + Métricas Avançadas
+- [ ] Scraper e-MEC (Playwright)
+- [ ] Métrica de credenciamento
+- [ ] Métricas restantes (natureza jurídica, contato, situação especial)
+- [ ] Classificação em 3 níveis (APROVADO/ATENÇÃO/REPROVADO)
+
+**MVP Final (4 semanas):**
+- Input: CNPJ
+- Output: JSON + PDF
+- Cobertura: 8 métricas + LLM
+- Infraestrutura: Local (desenvolvimento)
+
+**Fora do Escopo MVP:**
+- Autenticação
+- Database persistence
+- Frontend web
+- Cloud deployment
+- Circuit breakers avançados
+
+### 5.2 Roadmap de Evolução
+
+**V1.0 (MVP + 4 semanas):**
+- [ ] Autenticação JWT
+- [ ] PostgreSQL + migrations (Alembic)
+- [ ] Histórico de análises (`GET /analyses`)
+- [ ] Circuit breaker + retry logic
+- [ ] Logs estruturados (structlog)
+- [ ] Deploy Railway (free tier)
+- [ ] CI/CD básico (GitHub Actions)
+
+**V1.5 (+2 semanas):**
+- [ ] Frontend Next.js (interface web)
+- [ ] Busca e filtros de análises
+- [ ] Upload de lote (CSV com CNPJs)
+- [ ] Notificações por email (análise concluída)
+- [ ] S3 storage para PDFs
+
+**V2.0 (+4 semanas):**
+- [ ] Análise assíncrona (Celery + Redis)
+- [ ] Webhooks (callback quando análise completa)
+- [ ] Machine Learning: modelo preditivo de inadimplência
+  - Features: scores históricos + outcome real
+  - Target: default em 12 meses (binary classification)
+  - Modelo: LightGBM ou XGBoost
+- [ ] Dashboard de métricas (Grafana)
+- [ ] Multi-tenancy (suporte a múltiplos clientes)
+
+**V3.0 (Futuro):**
+- [ ] Análise de crédito completa (integração Serasa, SPC)
+- [ ] OCR para upload de documentos (CNH, contratos)
+- [ ] Workflow de aprovação (múltiplos níveis)
+- [ ] Exportação para CRM (Salesforce, HubSpot)
+- [ ] Mobile app (React Native)
+
+### 5.3 Principais Desafios Técnicos
+
+**1. Web Scraping do e-MEC**
+- **Problema:** Portal não tem API pública, requer navegação JavaScript
+- **Solução:** Playwright headless + estratégias anti-bloqueio:
+  - User-Agent rotation
+  - Rate limiting (max 10 req/min)
+  - Caching agressivo (TTL 7 dias)
+  - Fallback: marcar como "credenciamento não verificado"
+
+**2. Latência de LLMs**
+- **Problema:** Claude pode levar 2-5s para responder
+- **Solução:**
+  - Streaming de resposta (não implementado no MVP)
+  - Prompts otimizados (<2k tokens)
+  - Temperatura baixa (0.3) para respostas mais curtas
+  - Fallback GPT-4-mini se Claude timeout (>10s)
+
+**3. Consistência de Métricas**
+- **Problema:** Dados de ReceitaWS podem estar desatualizados
+- **Solução:**
+  - Timestamp de coleta em cada análise
+  - Disclaimer no PDF: "Dados coletados em DD/MM/YYYY"
+  - Revalidação manual recomendada após 30 dias
+
+**4. Custo de LLMs em Escala**
+- **Problema:** 10k análises/mês = $25/mês apenas em LLM
+- **Solução:**
+  - Cache de justificativas para CNPJs repetidos (hit rate ~40%)
+  - Modelos menores (Llama 3 8B local?) para casos simples
+  - Justificativas template para scores extremos (>95 ou <20)
+
+**5. Rastreabilidade de Decisões**
+- **Problema:** Necessário explicar "por que foi reprovado?" para compliance
+- **Solução:**
+  - Logs estruturados: cada métrica justificada
+  - Versionamento de prompts (Git)
+  - Reproduzibilidade: seed fixo + temperatura baixa
+  - Armazenamento de prompts/responses no DB
+
+### 5.4 Estratégia de Testes
+
+**Pirâmide de Testes:**
+
+```
+       /\
+      /E2E\         (10%) - 2 cenários críticos
+     /------\
+    /Integração\    (30%) - APIs mockadas
+   /------------\
+  / Unitários   \   (60%) - Métricas, validators
+ /----------------\
+```
+
+**1. Testes Unitários (60% cobertura):**
+```python
+# Cada métrica tem teste isolado
+def test_cadastral_status_metric():
+    metric = CadastralStatusMetric()
+    result = metric.calculate({"situacao": "ATIVA"})
+    assert result.score == 100
+    assert result.justification contains "situação cadastral ativa"
+
+# 10 fixtures JSON (cenários reais)
+@pytest.fixture
+def cnpj_aprovado_completo():
+    return load_json("tests/fixtures/cnpj_aprovado_completo.json")
+```
+
+**2. Testes de Integração (30%):**
+```python
+# Workflow completo com APIs mockadas
+@mock.patch("app.clients.api_cnpj.ReceitaWSClient.get_cnpj")
+@mock.patch("app.clients.emec_scraper.EMecScraper.get_credentials")
+def test_full_analysis_workflow(mock_emec, mock_receita):
+    mock_receita.return_value = {...}  # Dados fake
+    mock_emec.return_value = {"status": "ATIVA"}
+
+    result = orchestrator.analyze("12345678000190")
+
+    assert result.total_score > 80
+    assert result.decision.approved == True
+```
+
+**3. Testes E2E (10%):**
+- Cenário 1: CNPJ válido, IES credenciada → APROVADO
+- Cenário 2: CNPJ com situação BAIXADA → REPROVADO
+
+**Fixtures (10 cenários):**
+1. `cnpj_aprovado_completo.json` - IES ideal (score ~95)
+2. `cnpj_aprovado_ressalvas.json` - Score 82 (marginal)
+3. `cnpj_atencao.json` - Score 68
+4. `cnpj_reprovado.json` - Score 45
+5. `cnpj_suspensa.json` - Situação suspensa
+6. `cnpj_falencia.json` - Situação especial
+7. `cnpj_sem_cnae_educacional.json` - CNAE incompatível
+8. `cnpj_curso_livre.json` - Sem credenciamento e-MEC
+9. `cnpj_dados_incompletos.json` - Missing fields
+10. `cnpj_recuperacao_judicial.json` - Recuperação judicial
+
+**Meta de Cobertura:**
+- Unitários: 80%+
+- Integração: 70%+
+- Overall: 75%+
+
+**CI/CD Pipeline (GitHub Actions):**
+```yaml
+on: [push, pull_request]
+jobs:
+  test:
+    - lint (black, ruff, mypy)
+    - unit tests (pytest)
+    - integration tests (mocked APIs)
+    - coverage report (fail se <70%)
+  deploy:
+    - if: branch == main && tests pass
+    - deploy to Railway
+```
+
+---
+
+## 6. Observabilidade e Monitoramento
+
+### 6.1 Rastreabilidade de Decisões
+
+**Princípio:** Toda decisão deve ser auditável e reproduzível.
+
+**1. Logging Estruturado (structlog)**
+
+Cada etapa do workflow gera logs JSON:
+
+```python
+logger.info(
+    "metric_calculated",
+    metric="cadastral_status",
+    cnpj="12345678000190",
+    score=100,
+    justification="Situação cadastral ativa desde 2010",
+    timestamp=datetime.utcnow().isoformat()
+)
+```
+
+**Campos Obrigatórios em Todos os Logs:**
+- `analysis_id` (UUID)
+- `cnpj` (mascarado: 12.345.678/****-**)
+- `step` (collect_data | analyze_risk | make_decision | generate_pdf)
+- `timestamp` (ISO 8601)
+- `user_id` (se autenticado)
+
+**2. Database Persistence**
+
+Tabela `analyses`:
+```sql
+CREATE TABLE analyses (
+    id UUID PRIMARY KEY,
+    cnpj VARCHAR(18) NOT NULL,
+    total_score DECIMAL(5,2),
+    classification VARCHAR(20),  -- APROVADO/ATENÇÃO/REPROVADO
+    approved BOOLEAN,
+    company_data JSONB,          -- Dados brutos ReceitaWS
+    risk_metrics JSONB,          -- Breakdown de métricas
+    decision JSONB,              -- Justification + recommendations
+    llm_prompt TEXT,             -- Prompt enviado ao LLM
+    llm_response TEXT,           -- Response completo do LLM
+    llm_model VARCHAR(50),       -- claude-3-haiku-20240307
+    llm_tokens_used INT,
+    analyzed_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE INDEX idx_analyses_cnpj ON analyses(cnpj);
+CREATE INDEX idx_analyses_created_at ON analyses(created_at DESC);
+```
+
+**Vantagens:**
+- Reprodução exata: re-run do prompt com mesmos dados
+- Auditoria: quem aprovou/reprovou, quando, por quê
+- Debugging: comparação side-by-side de análises
+
+**3. Versionamento de Prompts**
+
+Prompts armazenados em arquivos Git (`app/prompts/decision_engine_v1.txt`):
+
+```python
+PROMPT_VERSION = "v1.2.0"  # Incrementado em cada mudança
+
+# No log
+logger.info("llm_call", prompt_version=PROMPT_VERSION, ...)
+```
+
+### 6.2 Métricas e KPIs
+
+**Métricas Técnicas (exportadas para Sentry/Grafana):**
+
+| Métrica                      | Tipo      | Threshold Alerta |
+|------------------------------|-----------|------------------|
+| `analysis.duration_seconds`  | Histogram | P95 > 30s        |
+| `llm.latency_seconds`        | Histogram | P95 > 5s         |
+| `api.receita_ws.error_rate`  | Counter   | >5%              |
+| `emec.scrape_success_rate`   | Gauge     | <90%             |
+| `pdf.generation_time_seconds`| Histogram | P95 > 10s        |
+
+**Métricas de Negócio:**
+
+| Métrica                     | Cálculo                        | Objetivo    |
+|-----------------------------|--------------------------------|-------------|
+| Taxa de Aprovação           | Aprovados / Total              | Monitorar   |
+| Score Médio                 | AVG(total_score)               | ~70-80      |
+| % Análises Incompletas      | Missing data / Total           | <5%         |
+| Custo por Análise           | Total LLM cost / Total         | <$0.01      |
+
+**Alertas Críticos:**
+
+1. **ReceitaWS indisponível** (>50% error rate em 5min)
+   - Ação: Pausar análises, notificar Slack
+
+2. **e-MEC bloqueando requests** (>80% falhas)
+   - Ação: Aumentar delay entre requisições
+
+3. **LLM timeout** (>10% das chamadas)
+   - Ação: Aumentar timeout, trocar modelo
+
+### 6.3 Identificação e Correção de Erros
+
+**1. Error Tracking (Sentry)**
+
+```python
+try:
+    data = receita_client.get_cnpj(cnpj)
+except HTTPError as e:
+    sentry_sdk.capture_exception(e)
+    logger.error("receita_api_error", cnpj=cnpj, status=e.status_code)
+    raise AnalysisError("Falha ao coletar dados da Receita")
+```
+
+**Categorias de Erros Monitoradas:**
+- `APIError` - Falhas em APIs externas
+- `ValidationError` - Dados inválidos/incompletos
+- `LLMError` - Timeout ou erro do LLM
+- `BusinessLogicError` - Regras de negócio violadas
+
+**2. Retry Logic com Backoff**
+
+```python
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10),
+    retry=retry_if_exception_type(HTTPError)
+)
+def get_cnpj_data(cnpj: str):
+    return requests.get(f"https://api.receitaws.com.br/cnpj/{cnpj}")
+```
+
+**3. Circuit Breaker**
+
+```python
+from app.utils.circuit_breaker import CircuitBreaker
+
+emec_breaker = CircuitBreaker(
+    failure_threshold=5,     # Abre após 5 falhas consecutivas
+    recovery_timeout=60,     # Reabre após 60s
+    expected_exception=HTTPError
+)
+
+@emec_breaker
+def scrape_emec(cnpj):
+    # Se circuit aberto, raise CircuitBreakerError
+    return playwright.scrape(...)
+```
+
+**4. Debugging de Decisões LLM**
+
+**Problema:** "Por que esse CNPJ foi reprovado?"
+
+**Solução - Endpoint de Debug:**
+```bash
+GET /api/analyses/{id}/debug
+
+Response:
+{
+  "analysis_id": "uuid",
+  "total_score": 72,
+  "metrics_breakdown": {
+    "cadastral_status": {"score": 100, "weight": 0.25, "contribution": 25},
+    "emec_credentials": {"score": 0, "weight": 0.15, "contribution": 0},  # ← Problema!
+    ...
+  },
+  "llm_prompt": "Você é um analista...",
+  "llm_response": "A IES não possui credenciamento...",
+  "classification": "REPROVADO",
+  "reason": "Score < 80 threshold"
+}
+```
+
+**5. Health Checks**
+
+```python
+@app.get("/health")
+def health_check():
+    checks = {
+        "database": check_db_connection(),
+        "receita_api": check_receita_availability(),
+        "llm": check_llm_availability(),
+        "s3": check_s3_connection()
+    }
+
+    status = "healthy" if all(checks.values()) else "degraded"
+
+    return {"status": status, "checks": checks}
+```
+
+**Monitoramento Externo:**
+- UptimeRobot: ping `/health` a cada 5min
+- Alerta se status != "healthy" por >10min
+
+### 6.4 Dashboard de Observabilidade
+
+**Grafana Panels (Sugestão):**
+
+1. **Performance Panel**
+   - Análises por hora (line chart)
+   - P50/P95/P99 latency (heatmap)
+   - Taxa de erro por componente (bar chart)
+
+2. **Business Panel**
+   - Taxa de aprovação (gauge)
+   - Distribuição de scores (histogram)
+   - Top 5 motivos de reprovação (pie chart)
+
+3. **Cost Panel**
+   - LLM tokens consumidos (counter)
+   - Custo acumulado ($ / dia)
+   - Projeção mensal
+
+---
+
+## 7. Guia de Instalação
+
+### 7.1 Pré-requisitos
 
 - Python 3.11+
-- PostgreSQL 15.x (ou conta Supabase)
-- Poetry (recomendado) ou pip
+- PostgreSQL 15+ (ou Supabase)
+- Poetry ou pip
+- API Keys: Anthropic (Claude) ou OpenAI (GPT-4)
 
-### Instalação
+### 7.2 Setup Local
 
-1. **Clone o repositório**
-   ```bash
-   git clone <repository-url>
-   cd cnpj-analyzer-backend
-   ```
-
-2. **Crie o ambiente virtual**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # No Windows: venv\Scripts\activate
-   ```
-
-3. **Instale as dependências**
-
-   **Usando Poetry (recomendado):**
-   ```bash
-   poetry install
-   ```
-
-   **Usando pip:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Instale os navegadores do Playwright** (para scraping do e-MEC)
-   ```bash
-   playwright install chromium
-   ```
-
-5. **Configure as variáveis de ambiente**
-   ```bash
-   cp .env.example .env
-   # Edite o arquivo .env com suas credenciais
-   ```
-
-6. **Execute as migrações do database**
-   ```bash
-   alembic upgrade head
-   ```
-
-### Executando a Aplicação
-
-**Servidor de desenvolvimento:**
+**1. Clone o repositório:**
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+git clone https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer.git
+cd Teste-IA-CnpjAnalyzer
 ```
 
-**Acesse a API:**
-- Documentação da API (Swagger): http://localhost:8000/docs
-- Documentação Alternativa (ReDoc): http://localhost:8000/redoc
-- Health Check: http://localhost:8000/health
-
-### Executando os Testes
-
+**2. Crie ambiente virtual:**
 ```bash
-# Execute todos os testes com cobertura
-pytest
-
-# Execute um arquivo de teste específico
-pytest tests/unit/test_metrics.py
-
-# Execute com relatório de cobertura
-pytest --cov=app --cov-report=html
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
 ```
 
-## Estrutura do Projeto
-
-```
-cnpj-analyzer-backend/
-├── app/
-│   ├── main.py                    # Aplicação FastAPI
-│   ├── config.py                  # Configuração de ambiente
-│   ├── api/
-│   │   └── routes/                # Endpoints da API
-│   ├── agents/                    # Agentes de IA (Data Collector, Risk Analyzer, Decision Engine)
-│   ├── metrics/                   # 8 calculadoras de métricas de risco
-│   ├── models/                    # Modelos Pydantic & SQLAlchemy
-│   ├── orchestrator/              # Workflow LangGraph
-│   ├── repositories/              # Camada de acesso a dados
-│   ├── utils/                     # Utilitários (PDF, cliente API, scraper)
-│   └── prompts/                   # Templates de prompts LLM
-├── tests/
-│   ├── fixtures/                  # Fixtures JSON (10 cenários)
-│   ├── unit/                      # Testes unitários
-│   └── integration/               # Testes de integração
-├── scripts/                       # Scripts utilitários
-├── alembic/                       # Migrações de database
-├── pyproject.toml                 # Dependências Poetry
-├── requirements.txt               # Dependências Pip
-└── README.md                      # Este arquivo
-```
-
-## Workflow de Desenvolvimento
-
-### Qualidade de Código
-
-**Formatar código:**
+**3. Instale dependências:**
 ```bash
-black app/ tests/
-isort app/ tests/
+# Usando Poetry (recomendado)
+poetry install
+
+# Ou usando pip
+pip install -r requirements.txt
 ```
 
-**Lint de código:**
+**4. Instale Playwright (para e-MEC scraping):**
 ```bash
-ruff check app/ tests/
-mypy app/
+playwright install chromium
 ```
 
-**Hooks de pré-commit:**
+**5. Configure variáveis de ambiente:**
 ```bash
-pre-commit install
-pre-commit run --all-files
+cp .env.example .env
+# Edite .env com suas chaves:
+# ANTHROPIC_API_KEY=sk-ant-...
+# DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
 ```
 
-### Migrações de Database
-
-**Criar nova migração:**
-```bash
-alembic revision --autogenerate -m "description"
-```
-
-**Aplicar migrações:**
+**6. Rode migrations:**
 ```bash
 alembic upgrade head
 ```
 
-**Reverter migração:**
+**7. Inicie o servidor:**
 ```bash
-alembic downgrade -1
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## Variáveis de Ambiente
+**8. Acesse a documentação:**
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
-Veja `.env.example` para todas as variáveis de ambiente necessárias.
+### 7.3 Executando Testes
 
-**Variáveis críticas:**
-- `DATABASE_URL` - String de conexão PostgreSQL
-- `ANTHROPIC_API_KEY` - Chave API Claude (LLM principal)
-- `OPENAI_API_KEY` - Chave API OpenAI (LLM fallback)
-- `S3_BUCKET_NAME`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` - Storage S3 para PDFs
-- `JWT_SECRET_KEY` - Segredo de autenticação (gere com `openssl rand -hex 32`)
+```bash
+# Todos os testes
+pytest
 
-## Documentação da API
+# Com cobertura
+pytest --cov=app --cov-report=html
 
-### Endpoints Principais
+# Apenas unitários
+pytest tests/unit/
 
-- **POST /api/analyze** - Iniciar análise de CNPJ
-- **GET /api/analyze/{id}/status** - Consultar progresso da análise
-- **GET /api/analyses/{id}** - Obter resultado completo da análise
-- **GET /api/analyses/history** - Listar análises recentes
-- **GET /api/reports/{id}** - Baixar relatório PDF
-- **POST /api/auth/login** - Autenticação de usuário
-- **GET /health** - Health check
+# Teste específico
+pytest tests/unit/test_metrics.py::test_cadastral_status_metric
+```
 
-Documentação completa da API disponível em `/docs` quando o servidor estiver rodando.
+### 7.4 Deploy (Railway - Sugestão)
 
-## Estratégia de Testes
+**1. Instale Railway CLI:**
+```bash
+npm i -g @railway/cli
+```
 
-- **Testes Unitários:** Todas as 8 métricas, validação de CNPJ, geração de PDF
-- **Testes de Integração:** Workflow completo com APIs mockadas
-- **Fixtures:** 10 cenários JSON em `tests/fixtures/`
-- **Meta de Cobertura:** 70%+ (obrigatório no CI)
+**2. Login e deploy:**
+```bash
+railway login
+railway init
+railway up
+```
 
-## Deploy
+**3. Configure variáveis de ambiente no dashboard Railway:**
+- `ANTHROPIC_API_KEY`
+- `DATABASE_URL` (provisione PostgreSQL no Railway)
 
-**Plataforma:** Railway ou Render (tier gratuito)
+**4. Acesse sua aplicação:**
+```
+https://seu-app.up.railway.app/docs
+```
 
-**CI/CD:** GitHub Actions (lint → test → deploy)
+---
 
-**Monitoramento:** Sentry (tier gratuito, 5k eventos/mês)
+## 📊 Métricas de Sucesso
 
-## Documentação
+- **Tempo de análise:** <30 segundos (vs. 30 minutos manual)
+- **Cobertura de testes:** >70%
+- **Disponibilidade:** >99% uptime
+- **Custo operacional:** <$10/mês (até 3k análises/mês)
+- **Precisão:** >90% concordância com análise humana (após calibração)
 
-- [PRD (Product Requirements Document)](./docs/prd/index.md)
-- [Arquitetura Backend](./docs/architecture.md)
-- [Arquitetura Frontend](./docs/frontend-architecture.md)
-- [Brief do Projeto](./docs/brief.md)
+---
 
-## Contribuindo
+## 📚 Documentação Adicional
 
-1. Crie um branch de feature (`git checkout -b feature/story-1-3`)
-2. Faça alterações e adicione testes
-3. Execute testes e linters (`pytest && black . && ruff check .`)
-4. Commit com conventional commits (`feat: add CNPJ validator`)
-5. Push e crie pull request
+- [Arquitetura Detalhada](./docs/architecture.md)
+- [Especificação de API](./docs/api-specification.md)
+- [Product Requirements](./docs/prd/index.md)
+- [Guia de Contribuição](./CONTRIBUTING.md)
 
-## Licença
+---
 
-MIT License
+## 📄 Licença
 
-## Suporte
+MIT License - veja [LICENSE](./LICENSE)
 
-Para questões ou problemas, contate a equipe de desenvolvimento ou consulte a documentação em `docs/`.
+---
+
+## 👤 Autor
+
+**Rafael Kabata**
+- GitHub: [@rafaelkabata](https://github.com/rafaelkabata)
+- Email: rafaelkabata@icloud.com
 
 ---
 
