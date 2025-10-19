@@ -13,23 +13,338 @@
 
 ## 📋 Índice
 
-- [1. Visão Geral da Solução](#1-visão-geral-da-solução)
-- [2. Arquitetura de Agentes](#2-arquitetura-de-agentes)
-- [3. Estratégia de Análise](#3-estratégia-de-análise)
-- [4. Stack Tecnológico](#4-stack-tecnológico)
-- [5. Estratégia de Implementação](#5-estratégia-de-implementação)
-- [6. Observabilidade e Monitoramento](#6-observabilidade-e-monitoramento)
-- [7. Guia de Instalação](#7-guia-de-instalação)
+- [1. Guia de Instalação](#1-guia-de-instalação)
+- [2. Visão Geral da Solução](#2-visão-geral-da-solução)
+- [3. Arquitetura de Agentes](#3-arquitetura-de-agentes)
+- [4. Estratégia de Análise](#4-estratégia-de-análise)
+- [5. Stack Tecnológico](#5-stack-tecnológico)
+- [6. Estratégia de Implementação](#6-estratégia-de-implementação)
+- [7. Observabilidade e Monitoramento](#7-observabilidade-e-monitoramento)
 
 ---
 
-## 1. Visão Geral da Solução
+## 1. Guia de Instalação
 
-### 1.1 Descrição de Alto Nível
+### 1.1 Pré-requisitos
+
+Antes de começar, certifique-se de ter instalado:
+
+**Backend (Python):**
+- Python 3.11 ou superior ([Download](https://www.python.org/downloads/))
+- pip (gerenciador de pacotes Python - instalado com Python)
+
+**Frontend (Node.js):**
+- Node.js 18+ ([Download](https://nodejs.org/))
+- npm (gerenciador de pacotes Node - instalado com Node.js)
+
+**Banco de Dados:**
+- PostgreSQL 15+ ([Download](https://www.postgresql.org/download/))
+  - Alternativa: Usar Supabase (banco de dados PostgreSQL na nuvem, gratuito)
+
+**API Keys Necessárias:**
+- Anthropic API Key (Claude) - [Criar conta](https://console.anthropic.com/)
+  - OU OpenAI API Key (GPT-4) - [Criar conta](https://platform.openai.com/)
+
+### 1.2 Instalação Rápida (Recomendado - Windows)
+
+A forma mais fácil de iniciar o sistema completo (backend + frontend) no Windows é usar o script `start.bat`:
+
+**Passo 1: Clone o repositório**
+```bash
+git clone https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer.git
+cd Teste-IA-CnpjAnalyzer
+```
+
+**Passo 2: Configure as variáveis de ambiente**
+```bash
+# Copie o arquivo de exemplo
+copy .env.example .env
+
+# Edite o arquivo .env e adicione suas credenciais:
+# ANTHROPIC_API_KEY=sk-ant-...
+# DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
+```
+
+**Passo 3: Instale as dependências do backend**
+```bash
+# Crie um ambiente virtual Python
+python -m venv venv
+
+# Ative o ambiente virtual
+venv\Scripts\activate
+
+# Instale as dependências
+pip install -r requirements.txt
+
+# Instale o navegador para web scraping
+playwright install chromium
+```
+
+**Passo 4: Instale as dependências do frontend**
+```bash
+cd cnpj-analyzer-frontend
+npm install
+cd ..
+```
+
+**Passo 5: Execute o sistema**
+```bash
+# Execute o script start.bat (abre backend e frontend automaticamente)
+start.bat
+```
+
+O script `start.bat` irá:
+1. Iniciar o backend na porta 8000 (FastAPI)
+2. Iniciar o frontend na porta 3000 (Next.js)
+3. Abrir automaticamente o navegador em http://localhost:3000
+
+**Acessar a aplicação:**
+- **Frontend (Interface Web):** http://localhost:3000
+- **Backend (API Swagger):** http://localhost:8000/docs
+- **Backend (ReDoc):** http://localhost:8000/redoc
+
+### 1.3 Instalação Manual (Linux/Mac ou Desenvolvimento)
+
+Se preferir instalar e executar manualmente cada componente:
+
+#### Backend
+
+**1. Clone e acesse o repositório:**
+```bash
+git clone https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer.git
+cd Teste-IA-CnpjAnalyzer
+```
+
+**2. Crie ambiente virtual Python:**
+```bash
+python -m venv venv
+
+# Linux/Mac
+source venv/bin/activate
+
+# Windows
+venv\Scripts\activate
+```
+
+**3. Instale dependências do backend:**
+```bash
+# Usando pip (recomendado)
+pip install -r requirements.txt
+
+# Ou usando Poetry
+poetry install
+
+# Instale o navegador Chromium para scraping do e-MEC
+playwright install chromium
+```
+
+**4. Configure variáveis de ambiente:**
+```bash
+# Linux/Mac
+cp .env.example .env
+
+# Windows
+copy .env.example .env
+
+# Edite o arquivo .env com suas credenciais:
+# ANTHROPIC_API_KEY=sk-ant-...
+# DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
+```
+
+**5. Configure o banco de dados:**
+```bash
+# Execute as migrations
+alembic upgrade head
+```
+
+**6. Inicie o servidor backend:**
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+#### Frontend
+
+**1. Acesse a pasta do frontend:**
+```bash
+cd cnpj-analyzer-frontend
+```
+
+**2. Instale as dependências:**
+```bash
+npm install
+```
+
+**3. Inicie o servidor de desenvolvimento:**
+```bash
+npm run dev
+```
+
+O frontend estará disponível em http://localhost:3000
+
+### 1.4 Verificando a Instalação
+
+Após iniciar o sistema, você pode verificar se tudo está funcionando:
+
+**1. Teste o Backend:**
+Acesse http://localhost:8000/docs e você verá a documentação interativa da API (Swagger UI).
+
+**2. Teste o Frontend:**
+Acesse http://localhost:3000 e você verá a interface web do CNPJ Analyzer.
+
+**3. Teste a API (opcional):**
+```bash
+# Exemplo de chamada para análise de CNPJ
+curl -X POST "http://localhost:8000/api/analyze" \
+  -H "Content-Type: application/json" \
+  -d '{"cnpj": "00000000000191"}'
+```
+
+### 1.5 Estrutura de Dependências
+
+**Backend (Python):**
+```
+Core Framework:
+- FastAPI 0.109.0 (API REST)
+- Uvicorn 0.27.0 (servidor ASGI)
+- Pydantic 2.5.0 (validação de dados)
+
+AI/LLM:
+- LangChain 0.1.11 (orquestração de LLMs)
+- LangGraph 0.0.26 (workflows de agentes)
+- Anthropic API (Claude Haiku)
+
+Database:
+- SQLAlchemy 2.0.25 (ORM)
+- PostgreSQL (via psycopg2-binary)
+- Alembic 1.13.1 (migrations)
+
+Outras:
+- ReportLab 4.0.9 (geração de PDFs)
+- Playwright 1.41.0 (web scraping e-MEC)
+- httpx 0.26.0 (cliente HTTP assíncrono)
+```
+
+**Frontend (Node.js):**
+```
+Framework:
+- Next.js 14.1.0 (React framework)
+- React 18.2.0 (biblioteca UI)
+- TypeScript 5+ (tipagem estática)
+
+Bibliotecas:
+- Recharts 3.3.0 (gráficos e visualizações)
+- html2pdf.js 0.12.1 (exportação de PDFs)
+```
+
+### 1.6 Executando Testes
+
+**Backend:**
+```bash
+# Todos os testes
+pytest
+
+# Com cobertura
+pytest --cov=app --cov-report=html
+
+# Apenas testes unitários
+pytest tests/unit/
+
+# Teste específico
+pytest tests/unit/test_metrics.py::test_cadastral_status_metric
+```
+
+**Frontend:**
+```bash
+cd cnpj-analyzer-frontend
+npm run lint
+```
+
+### 1.7 Solução de Problemas Comuns
+
+**Problema: "playwright not found"**
+```bash
+# Solução: Instale o navegador Chromium
+playwright install chromium
+```
+
+**Problema: "ModuleNotFoundError: No module named 'app'"**
+```bash
+# Solução: Certifique-se de estar na pasta raiz do projeto
+cd Teste-IA-CnpjAnalyzer
+# E que o ambiente virtual está ativado
+source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate     # Windows
+```
+
+**Problema: "Database connection error"**
+```bash
+# Solução: Verifique se o PostgreSQL está rodando
+# e se as credenciais no .env estão corretas
+# DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
+```
+
+**Problema: "Port 8000 already in use"**
+```bash
+# Solução: Mude a porta ou mate o processo na porta 8000
+# Windows:
+netstat -ano | findstr :8000
+taskkill /PID <PID> /F
+
+# Linux/Mac:
+lsof -ti:8000 | xargs kill -9
+```
+
+**Problema: Frontend não carrega após npm install**
+```bash
+# Solução: Limpe o cache e reinstale
+cd cnpj-analyzer-frontend
+rm -rf node_modules package-lock.json  # Linux/Mac
+rmdir /s /q node_modules & del package-lock.json  # Windows
+npm install
+```
+
+### 1.8 Deploy em Produção
+
+Para deploy em produção, recomendamos:
+
+**Backend:**
+- Railway (recomendado - free tier disponível)
+- Render
+- AWS EC2 + RDS
+- Google Cloud Run
+
+**Frontend:**
+- Vercel (recomendado para Next.js)
+- Netlify
+- Railway
+
+**Banco de Dados:**
+- Supabase (recomendado - free tier generoso)
+- Railway PostgreSQL
+- AWS RDS
+
+**Exemplo de deploy no Railway:**
+```bash
+# Instale Railway CLI
+npm i -g @railway/cli
+
+# Login e deploy
+railway login
+railway init
+railway up
+```
+
+Consulte a [documentação de deploy](./docs/deployment.md) para mais detalhes.
+
+---
+
+## 2. Visão Geral da Solução
+
+### 2.1 Descrição de Alto Nível
 
 O CNPJ Analyzer é uma solução baseada em **arquitetura de IA multi-agente** que automatiza a análise de viabilidade de parcerias com Instituições de Ensino Superior (IES). O sistema consome dados de múltiplas fontes públicas, aplica critérios objetivos de risco através de 8 métricas ponderadas, e gera decisões justificadas em linguagem natural usando Large Language Models (LLMs).
 
-### 1.2 Principais Componentes
+### 2.2 Principais Componentes
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -56,7 +371,7 @@ O CNPJ Analyzer é uma solução baseada em **arquitetura de IA multi-agente** q
    └────────┘     └─────────┘    └─────────┘
 ```
 
-### 1.3 Comunicação Entre Componentes
+### 2.3 Comunicação Entre Componentes
 
 1. **API Layer → Orchestrator**: Requisições HTTP síncronas (REST)
 2. **Orchestrator → Agents**: Chamadas assíncronas via LangGraph state machine
@@ -71,9 +386,9 @@ O CNPJ Analyzer é uma solução baseada em **arquitetura de IA multi-agente** q
 
 ---
 
-## 2. Arquitetura de Agentes
+## 3. Arquitetura de Agentes
 
-### 2.1 Agentes Propostos
+### 3.1 Agentes Propostos
 
 O sistema implementa **3 agentes especializados** orquestrados por um workflow LangGraph:
 
@@ -103,14 +418,14 @@ O sistema implementa **3 agentes especializados** orquestrados por um workflow L
 - Agrega scores ponderados: `Σ(score × weight)`
 
 **Métricas Implementadas:**
-1. **Situação Cadastral** (peso 0.25) - ATIVA = 100, SUSPENSA = 50, BAIXADA = 0
+1. **Situação Cadastral** (peso 0.25) - ATIVA = 100, SUSPENSA = 50, BAIXADA/NULA/INAPTA = 0 + **BLOQUEIO**
 2. **Tempo de Registro** (peso 0.10) - Escala linear: <1 ano = 0, >10 anos = 100
 3. **Capital Social** (peso 0.15) - Thresholds: <R$50k=0, R$100k=50, R$500k=100
 4. **Natureza Jurídica** (peso 0.10) - S.A. = 100, LTDA = 80, outros = 60
-5. **Match de CNAE** (peso 0.15) - Verifica CNAEs educacionais (8511, 8512, 8513)
+5. **Match de CNAE** (peso 0.15) - Verifica CNAEs educacionais (8511, 8512, 8513) - Sem match = **BLOQUEIO**
 6. **Credenciamento e-MEC** (peso 0.15) - Ativa=100, Em Processo=50, Sem Cred.=0
 7. **Qualidade de Contato** (peso 0.05) - Valida email/telefone cadastrados
-8. **Situação Especial** (peso 0.05) - Falência/Recup. Judicial = 0, Normal = 100
+8. **Situação Especial** (peso 0.05) - Falência/Liquidação/Intervenção/**Recup. Judicial** = 0 + **BLOQUEIO**, Normal = 100
 
 **Saída:** `RiskMetrics` com score total e breakdown detalhado
 
@@ -144,7 +459,7 @@ O sistema implementa **3 agentes especializados** orquestrados por um workflow L
 - **ATENÇÃO**: 60 ≤ score < 80
 - **REPROVADO**: score < 60
 
-### 2.2 Fluxo de Informação (LangGraph Workflow)
+### 3.2 Fluxo de Informação (LangGraph Workflow)
 
 ```python
 START
@@ -178,7 +493,7 @@ START
 - Falhas em qualquer etapa param o workflow e retornam erro estruturado
 - State é persistido em PostgreSQL após cada transição
 
-### 2.3 Justificativa das Escolhas
+### 3.3 Justificativa das Escolhas
 
 **Por que LangGraph?**
 - Orquestração declarativa de agentes (vs. código imperativo)
@@ -198,9 +513,9 @@ START
 
 ---
 
-## 3. Estratégia de Análise
+## 4. Estratégia de Análise
 
-### 3.1 Dados Analisados
+### 4.1 Dados Analisados
 
 **Fontes Primárias:**
 1. **ReceitaWS API** (`GET /cnpj/{cnpj}`)
@@ -224,20 +539,20 @@ START
 - Match de CNAEs educacionais (booleano + lista de códigos)
 - Completude de dados cadastrais (% de campos preenchidos)
 
-### 3.2 Critérios de Classificação
+### 4.2 Critérios de Classificação
 
 **Sistema de Scoring Ponderado:**
 
 | Métrica                  | Peso | Critério de Aprovação                     |
 |--------------------------|------|-------------------------------------------|
-| Situação Cadastral       | 0.25 | ATIVA = aprovado, outros = reprovado      |
+| Situação Cadastral       | 0.25 | ATIVA = aprovado, outros = **BLOQUEIO**   |
 | Tempo de Registro        | 0.10 | >5 anos = bom, <1 ano = risco             |
 | Capital Social           | 0.15 | >R$500k = ótimo, <R$50k = alto risco      |
 | Natureza Jurídica        | 0.10 | S.A./EIRELI = melhor, MEI = inadequado    |
-| Match CNAE Educacional   | 0.15 | 100% match = aprovado, 0% = reprovado     |
+| Match CNAE Educacional   | 0.15 | 100% match = aprovado, 0% = **BLOQUEIO**  |
 | Credenciamento e-MEC     | 0.15 | Ativa = aprovado, sem credenc. = reprovado|
 | Qualidade de Contato     | 0.05 | Email + tel válidos = ok                  |
-| Situação Especial        | 0.05 | Falência/Recup. Judicial = bloqueio       |
+| Situação Especial        | 0.05 | Falência/Liquidação/Intervenção/**Recup. Judicial** = **BLOQUEIO** |
 
 **Fórmula de Score Final:**
 ```python
@@ -245,11 +560,16 @@ total_score = min(100, Σ(metric.score × metric.weight))
 ```
 
 **Regras de Bloqueio (overrides):**
-- Situação cadastral != ATIVA → automático REPROVADO (independente do score)
-- Situação especial = "Falência" → automático REPROVADO
-- Sem CNAE educacional → automático REPROVADO
+- Situação cadastral != ATIVA (BAIXADA, NULA, INAPTA) → automático REPROVADO (score = 0)
+- Situação especial = "Falência" → automático REPROVADO (score = 0)
+- Situação especial = "Liquidação" → automático REPROVADO (score = 0)
+- Situação especial = "Intervenção" → automático REPROVADO (score = 0)
+- **Situação especial = "Recuperação Judicial" → automático REPROVADO (score = 0)**
+- Sem CNAE educacional → automático REPROVADO (score = 0)
 
-### 3.3 Decisão Final
+**Nota:** As regras de bloqueio utilizam normalização de texto (remoção de acentos) para garantir que variações como "Recuperação Judicial" ou "RECUPERACAO JUDICIAL" sejam detectadas corretamente.
+
+### 4.3 Decisão Final
 
 **Processo de Decisão:**
 
@@ -269,7 +589,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
    - Caso contrário: `approved = (score >= 80)`
    - Justificativa combina: scores objetivos + análise LLM
 
-### 3.4 Formato de Saída
+### 4.4 Formato de Saída
 
 **JSON Response (`/api/analyze`):**
 ```json
@@ -317,9 +637,9 @@ total_score = min(100, Σ(metric.score × metric.weight))
 
 ---
 
-## 4. Stack Tecnológico
+## 5. Stack Tecnológico
 
-### 4.1 Backend
+### 5.1 Backend
 
 | Categoria          | Tecnologia           | Versão  | Justificativa                                    |
 |--------------------|----------------------|---------|--------------------------------------------------|
@@ -339,7 +659,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 | **Logging**        | structlog            | 24.1+   | Logs estruturados (JSON), context injection      |
 | **Monitoring**     | Sentry               | 1.40+   | Error tracking, performance monitoring           |
 
-### 4.2 Frontend (Opcional - já implementado)
+### 5.2 Frontend (Opcional - já implementado)
 
 | Categoria       | Tecnologia    | Versão | Justificativa                          |
 |-----------------|---------------|--------|----------------------------------------|
@@ -347,7 +667,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 | **Linguagem**   | TypeScript    | 5+     | Type safety, melhor DX                 |
 | **UI**          | React         | 18+    | Componentização, ecossistema           |
 
-### 4.3 Infraestrutura
+### 5.3 Infraestrutura
 
 | Serviço       | Provider Sugerido | Tier          | Custo Estimado/Mês |
 |---------------|-------------------|---------------|--------------------|
@@ -356,7 +676,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 | **Storage**   | AWS S3            | Free tier     | $0 (<5GB)          |
 | **Monitoring**| Sentry            | Free          | $0 (5k events/mês) |
 
-### 4.4 Justificativa de Escolhas Técnicas
+### 5.4 Justificativa de Escolhas Técnicas
 
 **Por que FastAPI?**
 - **Performance:** 10-20x mais rápido que Flask (benchmarks uvicorn)
@@ -384,7 +704,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 - LangGraph: state machines explícitas, retry logic, checkpoints
 - Rastreabilidade: cada transição é logada automaticamente
 
-### 4.5 Considerações de Custo
+### 5.5 Considerações de Custo
 
 **Estimativa Mensal (100 análises/dia, ~3k/mês):**
 
@@ -407,9 +727,9 @@ total_score = min(100, Σ(metric.score × metric.weight))
 
 ---
 
-## 5. Estratégia de Implementação
+## 6. Estratégia de Implementação
 
-### 5.1 MVP (Mínimo Viável)
+### 6.1 MVP (Mínimo Viável)
 
 **Funcionalidades Core:**
 
@@ -450,7 +770,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 - Cloud deployment
 - Circuit breakers avançados
 
-### 5.2 Roadmap de Evolução
+### 6.2 Roadmap de Evolução
 
 **V1.0 (MVP + 4 semanas):**
 - [ ] Autenticação JWT
@@ -485,7 +805,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
 - [ ] Exportação para CRM (Salesforce, HubSpot)
 - [ ] Mobile app (React Native)
 
-### 5.3 Principais Desafios Técnicos
+### 6.3 Principais Desafios Técnicos
 
 **1. Web Scraping do e-MEC**
 - **Problema:** Portal não tem API pública, requer navegação JavaScript
@@ -525,7 +845,7 @@ total_score = min(100, Σ(metric.score × metric.weight))
   - Reproduzibilidade: seed fixo + temperatura baixa
   - Armazenamento de prompts/responses no DB
 
-### 5.4 Estratégia de Testes
+### 6.4 Estratégia de Testes
 
 **Pirâmide de Testes:**
 
@@ -606,9 +926,9 @@ jobs:
 
 ---
 
-## 6. Observabilidade e Monitoramento
+## 7. Observabilidade e Monitoramento
 
-### 6.1 Rastreabilidade de Decisões
+### 7.1 Rastreabilidade de Decisões
 
 **Princípio:** Toda decisão deve ser auditável e reproduzível.
 
@@ -675,7 +995,7 @@ PROMPT_VERSION = "v1.2.0"  # Incrementado em cada mudança
 logger.info("llm_call", prompt_version=PROMPT_VERSION, ...)
 ```
 
-### 6.2 Métricas e KPIs
+### 7.2 Métricas e KPIs
 
 **Métricas Técnicas (exportadas para Sentry/Grafana):**
 
@@ -707,7 +1027,7 @@ logger.info("llm_call", prompt_version=PROMPT_VERSION, ...)
 3. **LLM timeout** (>10% das chamadas)
    - Ação: Aumentar timeout, trocar modelo
 
-### 6.3 Identificação e Correção de Erros
+### 7.3 Identificação e Correção de Erros
 
 **1. Error Tracking (Sentry)**
 
@@ -800,7 +1120,7 @@ def health_check():
 - UptimeRobot: ping `/health` a cada 5min
 - Alerta se status != "healthy" por >10min
 
-### 6.4 Dashboard de Observabilidade
+### 7.4 Dashboard de Observabilidade
 
 **Grafana Panels (Sugestão):**
 
@@ -818,106 +1138,6 @@ def health_check():
    - LLM tokens consumidos (counter)
    - Custo acumulado ($ / dia)
    - Projeção mensal
-
----
-
-## 7. Guia de Instalação
-
-### 7.1 Pré-requisitos
-
-- Python 3.11+
-- PostgreSQL 15+ (ou Supabase)
-- Poetry ou pip
-- API Keys: Anthropic (Claude) ou OpenAI (GPT-4)
-
-### 7.2 Setup Local
-
-**1. Clone o repositório:**
-```bash
-git clone https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer.git
-cd Teste-IA-CnpjAnalyzer
-```
-
-**2. Crie ambiente virtual:**
-```bash
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-```
-
-**3. Instale dependências:**
-```bash
-# Usando Poetry (recomendado)
-poetry install
-
-# Ou usando pip
-pip install -r requirements.txt
-```
-
-**4. Instale Playwright (para e-MEC scraping):**
-```bash
-playwright install chromium
-```
-
-**5. Configure variáveis de ambiente:**
-```bash
-cp .env.example .env
-# Edite .env com suas chaves:
-# ANTHROPIC_API_KEY=sk-ant-...
-# DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
-```
-
-**6. Rode migrations:**
-```bash
-alembic upgrade head
-```
-
-**7. Inicie o servidor:**
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-**8. Acesse a documentação:**
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-
-### 7.3 Executando Testes
-
-```bash
-# Todos os testes
-pytest
-
-# Com cobertura
-pytest --cov=app --cov-report=html
-
-# Apenas unitários
-pytest tests/unit/
-
-# Teste específico
-pytest tests/unit/test_metrics.py::test_cadastral_status_metric
-```
-
-### 7.4 Deploy (Railway - Sugestão)
-
-**1. Instale Railway CLI:**
-```bash
-npm i -g @railway/cli
-```
-
-**2. Login e deploy:**
-```bash
-railway login
-railway init
-railway up
-```
-
-**3. Configure variáveis de ambiente no dashboard Railway:**
-- `ANTHROPIC_API_KEY`
-- `DATABASE_URL` (provisione PostgreSQL no Railway)
-
-**4. Acesse sua aplicação:**
-```
-https://seu-app.up.railway.app/docs
-```
 
 ---
 
