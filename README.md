@@ -7,7 +7,7 @@
 ![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/cnpj_2.png)
 ![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/cnpj_3.png)
 ![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/cnpj_4.png)
-![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/cnpj_2.png)
+![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/cnpj_5.png)
 
 
 ## 📋 Índice
