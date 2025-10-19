@@ -75,6 +75,9 @@ nul
 # PDF reports (temporary, stored in S3)
 reports/*.pdf
 
+# Generated documentation PDFs
+README.pdf
+
 # Sentry
 .sentryclirc
 
