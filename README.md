@@ -41,8 +41,10 @@ Antes de começar, certifique-se de ter instalado:
 - PostgreSQL 15+ ([Download](https://www.postgresql.org/download/))
   - Alternativa: Usar Supabase (banco de dados PostgreSQL na nuvem, gratuito)
 
-**API Keys Necessárias:**
-- Anthropic API Key (Claude) - [Criar conta](https://console.anthropic.com/)
+**API Keys (Opcional - apenas para modo LLM):**
+- ⚠️ **Não obrigatório:** O sistema funciona sem API Keys usando modo Template
+- **Opcional:** Para usar IA na geração de justificativas:
+  - Anthropic API Key (Claude) - [Criar conta](https://console.anthropic.com/)
   - OU OpenAI API Key (GPT-4) - [Criar conta](https://platform.openai.com/)
 
 ### 1.2 Instalação Rápida (Recomendado - Windows)
@@ -60,10 +62,17 @@ cd Teste-IA-CnpjAnalyzer
 # Copie o arquivo de exemplo
 copy .env.example .env
 
-# Edite o arquivo .env e adicione suas credenciais:
-# ANTHROPIC_API_KEY=sk-ant-...
+# Edite o arquivo .env:
 # DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
+
+# OPCIONAL - Apenas se quiser usar modo LLM (IA):
+# ANTHROPIC_API_KEY=sk-ant-...
+# ou
+# OPENAI_API_KEY=sk-...
 ```
+
+> **💡 Nota:** O sistema funciona perfeitamente **sem API Keys** usando o modo Template.
+> As chaves de IA são necessárias apenas se você quiser justificativas geradas por LLM.
 
 **Passo 3: Instale as dependências do backend**
 ```bash
@@ -146,10 +155,15 @@ cp .env.example .env
 # Windows
 copy .env.example .env
 
-# Edite o arquivo .env com suas credenciais:
-# ANTHROPIC_API_KEY=sk-ant-...
+# Edite o arquivo .env:
 # DATABASE_URL=postgresql://user:pass@localhost:5432/cnpj_analyzer
+
+# OPCIONAL - Para usar modo LLM com IA:
+# ANTHROPIC_API_KEY=sk-ant-...
+# ou OPENAI_API_KEY=sk-...
 ```
+
+> **💡 Nota:** As API Keys são opcionais. O sistema funciona sem elas usando templates.
 
 **5. Configure o banco de dados:**
 ```bash
@@ -199,7 +213,58 @@ curl -X POST "http://localhost:8000/api/analyze" \
   -d '{"cnpj": "00000000000191"}'
 ```
 
-### 1.5 Estrutura de Dependências
+### 1.5 Habilitando o Modo LLM (Opcional)
+
+Por padrão, o sistema usa **templates estruturados** para gerar justificativas (modo Template). Se você quiser usar **IA para justificativas mais elaboradas**, siga estes passos:
+
+**Passo 1: Obtenha uma API Key**
+
+Escolha um dos provedores:
+
+**Opção A - Anthropic Claude (Recomendado):**
+1. Acesse: https://console.anthropic.com/
+2. Crie uma conta
+3. Vá em "API Keys"
+4. Crie uma nova chave
+5. Copie a chave (formato: `sk-ant-...`)
+
+**Opção B - OpenAI GPT:**
+1. Acesse: https://platform.openai.com/
+2. Crie uma conta
+3. Vá em "API Keys"
+4. Crie uma nova chave
+5. Copie a chave (formato: `sk-...`)
+
+**Passo 2: Configure a API Key no .env**
+
+```bash
+# Abra o arquivo .env
+notepad .env  # Windows
+nano .env     # Linux/Mac
+
+# Adicione sua chave (escolha uma):
+ANTHROPIC_API_KEY=sk-ant-sua-chave-aqui
+# ou
+OPENAI_API_KEY=sk-sua-chave-aqui
+```
+
+**Passo 3: Reinicie o backend**
+
+```bash
+# Pare o backend (Ctrl+C) e reinicie
+uvicorn app.main:app --reload
+# ou simplesmente execute start.bat novamente
+```
+
+**Como funciona:**
+- ✅ **Sem API Key:** Sistema usa templates → Justificativas estruturadas e rápidas
+- ✅ **Com API Key:** Sistema usa LLM → Justificativas mais naturais e elaboradas
+
+**Custos estimados (modo LLM):**
+- Claude Haiku: ~$0.25 por 1M tokens (~3.000 análises)
+- Muito econômico para uso profissional
+
+### 1.6 Estrutura de Dependências
 
 **Backend (Python):**
 ```
@@ -236,7 +301,7 @@ Bibliotecas:
 - html2pdf.js 0.12.1 (exportação de PDFs)
 ```
 
-### 1.6 Executando Testes
+### 1.7 Executando Testes
 
 **Backend:**
 ```bash
@@ -259,7 +324,7 @@ cd cnpj-analyzer-frontend
 npm run lint
 ```
 
-### 1.7 Solução de Problemas Comuns
+### 1.8 Solução de Problemas Comuns
 
 **Problema: "playwright not found"**
 ```bash
@@ -303,7 +368,7 @@ rmdir /s /q node_modules & del package-lock.json  # Windows
 npm install
 ```
 
-### 1.8 Deploy em Produção
+### 1.9 Deploy em Produção
 
 Para deploy em produção, recomendamos:
 
@@ -432,14 +497,23 @@ O sistema implementa **3 agentes especializados** orquestrados por um workflow L
 #### **Agent 3: Decision Engine (LLM-Powered)**
 **Responsabilidade:** Geração de decisão final e justificativa em linguagem natural
 
+**⚙️ Modos de Operação:**
+- **Modo Template (Padrão):** Funciona **SEM necessidade de API Keys** - gera justificativas baseadas em templates estruturados
+- **Modo LLM (Opcional):** Usa IA para justificativas mais elaboradas - requer configuração de API Keys
+
 **Entradas:**
 - Dados brutos do CNPJ
 - Scores calculados pelo Risk Analyzer
 
-**Processamento:**
+**Processamento (Modo LLM):**
 - Prompt engineering com Claude Haiku (fallback: GPT-4-mini)
 - Context window: ~4k tokens (dados + métricas + template)
 - Temperature: 0.3 (determinístico)
+
+**Processamento (Modo Template):**
+- Templates pré-configurados baseados em thresholds de score
+- Justificativas estruturadas e determinísticas
+- Zero custo, latência mínima
 
 **Saída:** `Decision` contendo:
 ```python
