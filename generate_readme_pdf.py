@@ -85,15 +85,8 @@ def create_summary_pdf(output_pdf: str):
     # Lista de elementos
     story = []
 
-    # PÁGINA 1: Título e Imagens
-    story.append(Paragraph("CNPJ Analyzer IES", title_style))
-    story.append(Paragraph(
-        "Sistema Inteligente de Análise de CNPJ para Instituições de Ensino Superior",
-        body_style
-    ))
-    story.append(Spacer(1, 0.3*cm))
-
-    # Logo
+    # PÁGINA 1: Logo + Título + Imagens
+    # Logo (acima do título)
     logo_path = Path("assets/logo.png")
     if logo_path.exists():
         try:
@@ -102,6 +95,13 @@ def create_summary_pdf(output_pdf: str):
             story.append(Spacer(1, 0.3*cm))
         except Exception as e:
             print(f"Aviso: Não foi possível carregar logo: {e}")
+
+    story.append(Paragraph("CNPJ Analyzer IES", title_style))
+    story.append(Paragraph(
+        "Sistema Inteligente de Análise de CNPJ para Instituições de Ensino Superior",
+        body_style
+    ))
+    story.append(Spacer(1, 0.3*cm))
 
     # Screenshots (reduzidos)
     screenshot_files = [
@@ -315,19 +315,6 @@ def create_summary_pdf(output_pdf: str):
     story.append(Paragraph("Autor: Rafael Kabata", body_style))
     story.append(Paragraph("GitHub: github.com/rafaelkabata/Teste-IA-CnpjAnalyzer", body_style))
     story.append(Paragraph("Email: rafaelkabata@icloud.com", body_style))
-
-    story.append(Spacer(1, 0.5*cm))
-    footer_style = ParagraphStyle(
-        'Footer',
-        parent=styles['Normal'],
-        fontSize=7,
-        textColor=colors.gray,
-        alignment=TA_CENTER
-    )
-    story.append(Paragraph(
-        "Documento gerado automaticamente - CNPJ Analyzer v2.0",
-        footer_style
-    ))
 
     # Gerar PDF
     try:
