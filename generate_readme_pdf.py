@@ -334,4 +334,4 @@ def create_summary_pdf(output_pdf: str):
 
 
 if __name__ == '__main__':
-    create_summary_pdf('README.pdf')
+    create_summary_pdf('ARQUITETURA.pdf')
