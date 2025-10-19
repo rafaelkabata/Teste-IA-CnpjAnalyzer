@@ -52,7 +52,9 @@ const transformToRadarData = (metrics: Record<string, any>) => {
 
   return Object.entries(metrics).map(([key, value]: [string, any]) => ({
     metric: metricNames[key] || key,
-    value: value.weight > 0 ? Math.round((value.score / value.weight) * 100) : 0,
+    // Calcula percentual de aproveitamento: (weighted_score / weight) * 100
+    // weighted_score já vem limitado ao peso máximo
+    value: value.weight > 0 ? Math.round((value.weighted_score / value.weight) * 100) : 0,
     fullMark: 100
   }));
 };
