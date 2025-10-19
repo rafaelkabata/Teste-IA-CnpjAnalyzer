@@ -1,0 +1,23 @@
+{
+  "cnpj": "12345678000195",
+  "razao_social": "UNIVERSIDADE EXEMPLO S.A.",
+  "nome_fantasia": "UniExemplo",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2015-03-15",
+  "capital_social": "850000.00",
+  "natureza_juridica": "Sociedade Anônima Fechada",
+  "porte": "DEMAIS",
+  "cnae_fiscal_principal": "8532-5/00",
+  "cnae_fiscal_secundaria": ["8533-3/00", "8599-6/04"],
+  "email": "contato@uniexemplo.edu.br",
+  "telefone": "(11) 3456-7890",
+  "logradouro": "Avenida Paulista",
+  "numero": "1000",
+  "complemento": "Sala 501",
+  "bairro": "Bela Vista",
+  "municipio": "São Paulo",
+  "uf": "SP",
+  "cep": "01310-100",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

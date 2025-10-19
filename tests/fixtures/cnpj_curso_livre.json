@@ -1,0 +1,23 @@
+{
+  "cnpj": "01234567000103",
+  "razao_social": "ESCOLA DE IDIOMAS FLUENTE LTDA",
+  "nome_fantasia": "FluenteSchool",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2016-07-22",
+  "capital_social": "95000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "PEQUENO",
+  "cnae_fiscal_principal": "8593-7/00",
+  "cnae_fiscal_secundaria": ["8599-6/99"],
+  "email": "contato@fluenteschool.com.br",
+  "telefone": "(48) 3456-7890",
+  "logradouro": "Rua Felipe Schmidt",
+  "numero": "500",
+  "complemento": "Loja 12",
+  "bairro": "Centro",
+  "municipio": "Florianópolis",
+  "uf": "SC",
+  "cep": "88010-001",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

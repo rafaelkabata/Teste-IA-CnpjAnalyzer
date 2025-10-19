@@ -1,0 +1,23 @@
+{
+  "cnpj": "45678901000161",
+  "razao_social": "CENTRO DE CURSOS ALPHA EIRELI",
+  "nome_fantasia": "Alpha Cursos",
+  "situacao_cadastral": "INAPTA",
+  "data_inicio_atividade": "2023-01-15",
+  "capital_social": "25000.00",
+  "natureza_juridica": "Empresa Individual de Responsabilidade Limitada",
+  "porte": "MICRO",
+  "cnae_fiscal_principal": "4789-0/99",
+  "cnae_fiscal_secundaria": [],
+  "email": "contato@alphacursos.com.br",
+  "telefone": "(31) 3456-7890",
+  "logradouro": "Avenida Brasil",
+  "numero": null,
+  "complemento": null,
+  "bairro": null,
+  "municipio": "Curitiba",
+  "uf": "PR",
+  "cep": null,
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

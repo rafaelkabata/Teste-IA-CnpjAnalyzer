@@ -1,0 +1,23 @@
+{
+  "cnpj": "89012345000129",
+  "razao_social": "CONSULTORIA EMPRESARIAL SIGMA LTDA",
+  "nome_fantasia": "Sigma Consultoria",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2019-05-10",
+  "capital_social": "200000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "PEQUENO",
+  "cnae_fiscal_principal": "7020-4/00",
+  "cnae_fiscal_secundaria": ["7022-1/00", "8599-6/04"],
+  "email": "contato@sigmaconsult.com.br",
+  "telefone": "(61) 3345-6789",
+  "logradouro": "SCS Quadra 02 Bloco C",
+  "numero": "256",
+  "complemento": "Sala 1205",
+  "bairro": "Asa Sul",
+  "municipio": "Brasília",
+  "uf": "DF",
+  "cep": "70302-907",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

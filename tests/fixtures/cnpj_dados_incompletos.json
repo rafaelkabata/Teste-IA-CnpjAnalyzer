@@ -1,0 +1,23 @@
+{
+  "cnpj": "90123456000111",
+  "razao_social": "INSTITUTO DE LÍNGUAS OMEGA LTDA",
+  "nome_fantasia": null,
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2022-11-05",
+  "capital_social": "45000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "MICRO",
+  "cnae_fiscal_principal": "8593-7/00",
+  "cnae_fiscal_secundaria": [],
+  "email": null,
+  "telefone": null,
+  "logradouro": null,
+  "numero": null,
+  "complemento": null,
+  "bairro": null,
+  "municipio": "Porto Alegre",
+  "uf": "RS",
+  "cep": null,
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

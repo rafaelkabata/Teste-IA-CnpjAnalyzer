@@ -1,0 +1,23 @@
+{
+  "cnpj": "56789012000153",
+  "razao_social": "ESCOLA TÉCNICA BETA LTDA",
+  "nome_fantasia": "EscolaTécnicaBeta",
+  "situacao_cadastral": "SUSPENSA",
+  "data_inicio_atividade": "2018-04-20",
+  "capital_social": "120000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "PEQUENO",
+  "cnae_fiscal_principal": "8541-4/00",
+  "cnae_fiscal_secundaria": ["8599-6/03"],
+  "email": "contato@escolabeta.edu.br",
+  "telefone": "(41) 2234-5678",
+  "logradouro": "Rua das Acácias",
+  "numero": "789",
+  "complemento": "Bloco A",
+  "bairro": "Água Verde",
+  "municipio": "Curitiba",
+  "uf": "PR",
+  "cep": "80240-000",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

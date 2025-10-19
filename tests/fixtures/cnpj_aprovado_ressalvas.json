@@ -1,0 +1,23 @@
+{
+  "cnpj": "23456789000187",
+  "razao_social": "FACULDADE BOA VISTA LTDA",
+  "nome_fantasia": "FacBoaVista",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2021-06-10",
+  "capital_social": "180000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "DEMAIS",
+  "cnae_fiscal_principal": "8599-6/03",
+  "cnae_fiscal_secundaria": ["8532-5/00"],
+  "email": "contato@facboavista.edu.br",
+  "telefone": "(21) 2345-6789",
+  "logradouro": "Rua das Flores",
+  "numero": "250",
+  "complemento": null,
+  "bairro": "Centro",
+  "municipio": "Rio de Janeiro",
+  "uf": "RJ",
+  "cep": "20040-020",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

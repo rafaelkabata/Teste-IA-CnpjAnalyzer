@@ -1,0 +1,23 @@
+{
+  "cnpj": "78901234000137",
+  "razao_social": "FACULDADE DELTA LTDA",
+  "nome_fantasia": "FacDelta",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2008-02-28",
+  "capital_social": "300000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "DEMAIS",
+  "cnae_fiscal_principal": "8532-5/00",
+  "cnae_fiscal_secundaria": [],
+  "email": "contato@facdelta.edu.br",
+  "telefone": "(71) 3234-5678",
+  "logradouro": "Avenida Sete de Setembro",
+  "numero": "2000",
+  "complemento": "Ed. Delta Tower",
+  "bairro": "Barra",
+  "municipio": "Salvador",
+  "uf": "BA",
+  "cep": "40140-110",
+  "situacao_especial": "FALENCIA",
+  "data_situacao_especial": "2024-01-15"
+}

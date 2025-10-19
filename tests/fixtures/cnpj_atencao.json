@@ -1,0 +1,23 @@
+{
+  "cnpj": "34567890000179",
+  "razao_social": "INSTITUTO EDUCACIONAL NOVO LTDA",
+  "nome_fantasia": "Instituto Novo",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2023-09-01",
+  "capital_social": "65000.00",
+  "natureza_juridica": "Sociedade Empresária Limitada",
+  "porte": "PEQUENO",
+  "cnae_fiscal_principal": "8532-5/00",
+  "cnae_fiscal_secundaria": [],
+  "email": null,
+  "telefone": null,
+  "logradouro": "Rua dos Estudantes",
+  "numero": "45",
+  "complemento": null,
+  "bairro": "Jardim América",
+  "municipio": "Belo Horizonte",
+  "uf": "MG",
+  "cep": "30130-000",
+  "situacao_especial": null,
+  "data_situacao_especial": null
+}

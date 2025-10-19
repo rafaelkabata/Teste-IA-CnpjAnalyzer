@@ -1,0 +1,23 @@
+{
+  "cnpj": "67890123000145",
+  "razao_social": "CENTRO UNIVERSITÁRIO GAMA S.A.",
+  "nome_fantasia": "UniGama",
+  "situacao_cadastral": "ATIVA",
+  "data_inicio_atividade": "2010-08-12",
+  "capital_social": "650000.00",
+  "natureza_juridica": "Sociedade Anônima Fechada",
+  "porte": "DEMAIS",
+  "cnae_fiscal_principal": "8532-5/00",
+  "cnae_fiscal_secundaria": ["8533-3/00"],
+  "email": "financeiro@unigama.edu.br",
+  "telefone": "(85) 3123-4567",
+  "logradouro": "Rua Barão do Rio Branco",
+  "numero": "1500",
+  "complemento": null,
+  "bairro": "Centro",
+  "municipio": "Fortaleza",
+  "uf": "CE",
+  "cep": "60025-061",
+  "situacao_especial": "RECUPERACAO JUDICIAL",
+  "data_situacao_especial": "2023-11-10"
+}
