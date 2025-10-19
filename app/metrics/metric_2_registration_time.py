@@ -1,11 +1,11 @@
 """
 Metric 2: Registration Time (Tempo de Atividade)
-Weight: 15 points
+Weight: 13 points (ajustado de 15 para soma total = 100)
 
 Scoring:
-- >= 10 years: +15
-- 5-10 years: +10
-- 2-5 years: +5
+- >= 10 years: +13
+- 5-10 years: +9
+- 2-5 years: +4
 - < 2 years: 0
 """
 from datetime import datetime
@@ -23,7 +23,7 @@ class RegistrationTimeMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 15
+        return 13  # Ajustado de 15 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -60,15 +60,15 @@ class RegistrationTimeMetric(BaseMetric):
             # Calculate years of activity
             years = (hoje - inicio).days / 365.25
 
-            # Score based on years
+            # Score based on years (ajustado para soma total = 100)
             if years >= 10:
-                raw_score = 15
+                raw_score = 13  # Ajustado de 15
                 justification = f"Empresa registrada há {years:.1f} anos (>= 10 anos)"
             elif years >= 5:
-                raw_score = 10
+                raw_score = 9  # Ajustado de 10
                 justification = f"Empresa registrada há {years:.1f} anos (5-10 anos)"
             elif years >= 2:
-                raw_score = 5
+                raw_score = 4  # Ajustado de 5
                 justification = f"Empresa registrada há {years:.1f} anos (2-5 anos)"
             else:
                 raw_score = 0

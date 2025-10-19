@@ -219,7 +219,7 @@ class APICNPJClient:
             "situacao_cadastral": status_info.get("text") if isinstance(status_info, dict) else status_info,
             "data_situacao_cadastral": status_date,
             "data_inicio_atividade": data.get("founded"),  # Founded at root level
-            "capital_social": str(company.get("equity", 0)),
+            "capital_social": str(company.get("equity") or 0),
             "natureza_juridica": company.get("nature", {}).get("text") if isinstance(company.get("nature"), dict) else company.get("nature"),
             "cnae_fiscal_principal": cnae_principal,
             "cnae_fiscal_principal_descricao": main_activity_text,  # Add description
@@ -233,8 +233,8 @@ class APICNPJClient:
             "municipio": address.get("city"),
             "uf": address.get("state"),
             "cep": address.get("zip"),
-            "situacao_especial": company.get("special_situation"),
-            "data_situacao_especial": company.get("special_situation_date"),
+            "situacao_especial": data.get("special", {}).get("text") if isinstance(data.get("special"), dict) else data.get("special"),
+            "data_situacao_especial": data.get("specialDate"),
             # New fields for enhanced scoring
             "matriz_filial": "MATRIZ" if data.get("head") else "FILIAL",
             "socios": [

@@ -1,17 +1,17 @@
 """
 Metric 6: e-MEC Credentials (Credenciamento e-MEC) - MELHORADO
-Weight: 15 points
+Weight: 13 points (ajustado de 15 para soma total = 100)
 
 Scoring (baseado no tipo de empresa):
 
 Para IES (Instituições de Ensino Superior - CNAE educacional):
-- CREDENCIADA + EM_ATIVIDADE + cursos ativos: +15 pontos
-- CREDENCIADA + situação irregular: +5 pontos
-- Dados e-MEC não disponíveis: +10 pontos (neutro - scraper pode estar desabilitado)
-- DESCREDENCIADA: -15 pontos (alto risco)
+- CREDENCIADA + EM_ATIVIDADE + cursos ativos: +13 pontos
+- CREDENCIADA + situação irregular: +4 pontos
+- Dados e-MEC não disponíveis: +9 pontos (neutro - scraper pode estar desabilitado)
+- DESCREDENCIADA: -13 pontos (alto risco)
 
 Para empresas NÃO educacionais:
-- Score neutro (+10 pontos): Métrica não se aplica, não penalizar
+- Score neutro (+9 pontos): Métrica não se aplica, não penalizar
 
 NOTA: O scraper do e-MEC está desabilitado no Windows devido a limitações do Playwright.
 Em produção (Linux/Docker), os dados do e-MEC serão coletados normalmente.
@@ -41,7 +41,7 @@ class EmecCredentialsMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 15
+        return 13  # Ajustado de 15 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -77,18 +77,18 @@ class EmecCredentialsMetric(BaseMetric):
         # Case 1: NOT an educational institution
         if not is_educational:
             return {
-                "score": 10,  # Neutral positive score
+                "score": 9,  # Neutral positive score - ajustado de 10
                 "weight": self.weight,
-                "weighted_score": self._constrain_score(10),
+                "weighted_score": self._constrain_score(9),
                 "justification": "Empresa não educacional - métrica e-MEC não se aplica (pontuação neutra)",
             }
 
         # Case 2: Educational institution WITHOUT e-MEC data
         if not emec_data:
             return {
-                "score": 10,  # Neutral score (e-MEC scraper may be disabled on Windows)
+                "score": 9,  # Neutral score - ajustado de 10
                 "weight": self.weight,
-                "weighted_score": self._constrain_score(10),
+                "weighted_score": self._constrain_score(9),
                 "justification": "Dados do e-MEC não disponíveis - métrica não aplicada (pontuação neutra)",
             }
 
@@ -99,15 +99,15 @@ class EmecCredentialsMetric(BaseMetric):
 
         # Check for DESCREDENCIADA first (before generic CREDENCIADA check)
         if "DESCREDENCIADA" in credenciamento or "EXTINTA" in credenciamento:
-            raw_score = -15
+            raw_score = -13  # Ajustado de -15
             justification = "IES descredenciada ou extinta no e-MEC - alto risco"
         elif "CREDENCIADA" in credenciamento and "EM_ATIVIDADE" in situacao:
-            raw_score = 15
+            raw_score = 13  # Ajustado de 15
             justification = (
                 f"IES credenciada no e-MEC em atividade regular com {cursos_ativos} curso(s) ativo(s)"
             )
         elif "CREDENCIADA" in credenciamento:
-            raw_score = 5
+            raw_score = 4  # Ajustado de 5
             justification = (
                 f"IES credenciada no e-MEC mas situação irregular: {situacao}"
             )

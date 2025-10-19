@@ -22,7 +22,7 @@ class ShareCapitalMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 10
+        return 9  # Ajustado de 10 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -46,8 +46,11 @@ class ShareCapitalMetric(BaseMetric):
         try:
             # Convert to float (handle both string and float)
             if isinstance(capital_str, str):
-                # Remove dots (thousands separator) and replace comma with dot
-                capital_str = capital_str.replace(".", "").replace(",", ".")
+                # Check if it's Brazilian format (1.000.000,00) or US format (1000000.00)
+                if ',' in capital_str:
+                    # Brazilian format: remove dots, replace comma with dot
+                    capital_str = capital_str.replace(".", "").replace(",", ".")
+                # US format: already has dot as decimal separator, just use it
                 capital = float(capital_str)
             else:
                 capital = float(capital_str)

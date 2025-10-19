@@ -1,10 +1,10 @@
 """
 Metric 5: CNAE Match (Correspondência de CNAE com educação)
-Weight: 35 points (PESO CRÍTICO - prioridade máxima para IES)
+Weight: 30 points (PESO CRÍTICO - ajustado de 35 para soma total = 100)
 
 Scoring:
-- CNAE principal educacional: +35 (PONTUAÇÃO MÁXIMA - perfil ideal IES)
-- CNAE secundário educacional: +15
+- CNAE principal educacional: +30 (PONTUAÇÃO MÁXIMA - perfil ideal IES)
+- CNAE secundário educacional: +13
 - Sem CNAE educacional: -20 (PENALIDADE ALTA - não é IES)
 """
 from typing import Any
@@ -26,7 +26,7 @@ class CNAEMatchMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 35  # PESO CRÍTICO - máxima prioridade para perfil educacional
+        return 30  # PESO CRÍTICO - ajustado de 35 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -50,7 +50,7 @@ class CNAEMatchMetric(BaseMetric):
         )
 
         if is_principal_educational:
-            raw_score = 35  # PONTUAÇÃO MÁXIMA
+            raw_score = 30  # PONTUAÇÃO MÁXIMA - ajustado de 35 para soma total = 100
             description = next(
                 (
                     desc
@@ -61,7 +61,7 @@ class CNAEMatchMetric(BaseMetric):
             )
             justification = f"✅ CNAE principal {cnae_principal} EDUCACIONAL - {description} (PERFIL IDEAL IES)"
         elif is_secondary_educational:
-            raw_score = 15
+            raw_score = 13  # Ajustado de 15 para soma total = 100
             justification = (
                 f"⚠️ CNAE secundário compatível com educação (principal: {cnae_principal}) - não é atividade principal"
             )

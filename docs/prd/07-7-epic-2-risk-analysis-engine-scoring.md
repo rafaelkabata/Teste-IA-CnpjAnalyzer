@@ -59,13 +59,18 @@
 
 ### Acceptance Criteria
 
-1. `SituacoesEspeciaisMetric` class checks `situacao_especial` field for: "RECUPERACAO JUDICIAL", "RECUPERACAO EXTRAJUDICIAL", "FALENCIA"
-2. Scoring logic: Normal (null/empty) = 0pts, Recuperação = -30pts, Falência = -50pts
-3. `EMecValidationMetric` class receives `EMecData` from scraper and scores: Credenciada = +10pts, Descredenciada = -20pts, Not Found = 0pts
-4. Cursos livres exemption: if CNAE indicates "curso livre" (specific CNAE codes TBD), e-MEC score forced to 0pts (neutral)
-5. Metric results include situacao_especial value and e-MEC status in details dict
-6. Unit tests cover: normal/recuperação/falência scenarios, credenciada/descredenciada/not found e-MEC statuses, curso livre exemption
-7. Both metrics execute in <100ms combined
+1. `SituacoesEspeciaisMetric` class checks `situacao_especial` field for: "RECUPERACAO JUDICIAL", "RECUPERACAO EXTRAJUDICIAL", "FALENCIA", "LIQUIDACAO", "INTERVENCAO"
+2. **Text normalization**: Removes accents and converts to uppercase before matching (handles variations like "Recuperação Judicial" or "RECUPERACAO JUDICIAL")
+3. Scoring logic: Normal (null/empty) = +2pts, Recuperação Judicial = -10pts, Falência = -20pts, Liquidação = -5pts, Intervenção = -5pts
+4. **CRITICAL - Blocking Rules**: The following situations trigger automatic rejection (score = 0) regardless of other metrics:
+   - Situação especial: Falência, Liquidação, Intervenção, **Recuperação Judicial**
+   - Situação cadastral: BAIXADA, NULA, INAPTA
+   - CNAE: Sem atividade educacional
+5. `EMecValidationMetric` class receives `EMecData` from scraper and scores: Credenciada = +10pts, Descredenciada = -20pts, Not Found = 0pts
+6. Cursos livres exemption: if CNAE indicates "curso livre" (specific CNAE codes TBD), e-MEC score forced to 0pts (neutral)
+7. Metric results include situacao_especial value and e-MEC status in details dict
+8. Unit tests cover: normal/recuperação judicial/falência scenarios, credenciada/descredenciada/not found e-MEC statuses, curso livre exemption, text normalization
+9. Both metrics execute in <100ms combined
 
 ## Story 2.5: Implement Risk Analyzer Agent with Score Aggregation
 

@@ -3,6 +3,7 @@ Risk Analyzer Agent
 Calculates all risk metrics and produces risk assessment
 """
 from typing import Any
+import unicodedata
 
 import structlog
 
@@ -158,7 +159,7 @@ class RiskAnalyzerAgent:
 
         Blocking conditions (REPROVAÇÃO AUTOMÁTICA):
         1. Situação Cadastral: BAIXADA, NULA, INAPTA
-        2. Situação Especial: Falência, Liquidação, Intervenção
+        2. Situação Especial: Falência, Liquidação, Intervenção, Recuperação Judicial
         3. CNAE: Sem atividade educacional
 
         Args:
@@ -175,12 +176,15 @@ class RiskAnalyzerAgent:
         if situacao in critical_statuses:
             return (True, f"🚫 BLOQUEIO: Situação cadastral {situacao} - empresa inativa ou irregular")
 
-        # Rule 2: Special situations (bankruptcy, liquidation)
-        situacao_especial = cnpj_data.get("situacao_especial", "").upper()
-        critical_special = ["FALÊNCIA", "LIQUIDAÇÃO", "INTERVENÇÃO"]
+        # Rule 2: Special situations (bankruptcy, liquidation, judicial recovery)
+        situacao_especial = cnpj_data.get("situacao_especial", "")
+        if situacao_especial:
+            # Normalize text: remove accents and convert to uppercase
+            situacao_normalized = self._normalize_text(str(situacao_especial))
+            critical_special = ["FALENCIA", "LIQUIDACAO", "INTERVENCAO", "RECUPERACAO JUDICIAL"]
 
-        if any(keyword in situacao_especial for keyword in critical_special):
-            return (True, f"🚫 BLOQUEIO: Situação especial crítica - {situacao_especial}")
+            if any(keyword in situacao_normalized for keyword in critical_special):
+                return (True, f"🚫 BLOQUEIO: Situação especial crítica - {situacao_especial}")
 
         # Rule 3: No educational CNAE (critical for IES)
         cnae_metric = risk_metrics.get("metric_5_cnae_match", {})
@@ -190,6 +194,25 @@ class RiskAnalyzerAgent:
             return (True, "🚫 BLOQUEIO: CNAE incompatível - empresa sem atividade educacional")
 
         return (False, None)
+
+    def _normalize_text(self, text: str) -> str:
+        """
+        Normalize text by removing accents and converting to uppercase.
+
+        Args:
+            text: Text to normalize
+
+        Returns:
+            Normalized text (uppercase, no accents)
+
+        Example:
+            >>> self._normalize_text("Recuperação Judicial")
+            "RECUPERACAO JUDICIAL"
+        """
+        # Remove accents using NFD normalization
+        nfd = unicodedata.normalize('NFD', text)
+        without_accents = ''.join(char for char in nfd if unicodedata.category(char) != 'Mn')
+        return without_accents.upper()
 
     def _classify(self, total_score: int, blocking_reason: str | None = None) -> dict[str, Any]:
         """

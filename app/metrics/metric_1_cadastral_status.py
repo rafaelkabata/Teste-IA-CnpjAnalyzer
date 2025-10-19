@@ -1,9 +1,9 @@
 """
 Metric 1: Cadastral Status (Situação Cadastral)
-Weight: 25 points
+Weight: 22 points (ajustado de 25 para soma total = 100)
 
 Scoring:
-- ATIVA: +25
+- ATIVA: +22
 - SUSPENSA: -20
 - INAPTA: -30
 - BAIXADA: -40
@@ -25,7 +25,7 @@ class CadastralStatusMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 25
+        return 22  # Ajustado de 25 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -49,7 +49,7 @@ class CadastralStatusMetric(BaseMetric):
 
         # Score mapping
         scores = {
-            "ATIVA": 25,
+            "ATIVA": 22,  # Ajustado de 25 para soma total = 100
             "SUSPENSA": -20,
             "INAPTA": -30,
             "BAIXADA": -40,

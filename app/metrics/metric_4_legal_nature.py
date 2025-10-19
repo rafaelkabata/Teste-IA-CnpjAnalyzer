@@ -1,9 +1,9 @@
 """
 Metric 4: Legal Nature (Natureza Jurídica)
-Weight: 10 points
+Weight: 9 points (ajustado de 10 para soma total = 100)
 
 Scoring:
-- Adequate for IES (S.A., LTDA, Associação, Fundação): +10
+- Adequate for IES (S.A., LTDA, Associação, Fundação): +9
 - Other: 0
 """
 from typing import Any
@@ -16,7 +16,7 @@ class LegalNatureMetric(BaseMetric):
 
     @property
     def weight(self) -> int:
-        return 10
+        return 9  # Ajustado de 10 para soma total = 100
 
     @property
     def name(self) -> str:
@@ -43,7 +43,7 @@ class LegalNatureMetric(BaseMetric):
         is_adequate = any(keyword in natureza for keyword in adequate_keywords)
 
         if is_adequate:
-            raw_score = 10
+            raw_score = 9  # Ajustado de 10 para soma total = 100
             justification = f"Natureza jurídica adequada para IES: {natureza}"
         else:
             raw_score = 0
