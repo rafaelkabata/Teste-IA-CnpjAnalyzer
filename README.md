@@ -1,3 +1,5 @@
+![Diagrama](https://github.com/rafaelkabata/Teste-IA-CnpjAnalyzer/blob/main/assets/logo.png)
+
 # CNPJ Analyzer IES - Análise Automatizada com IA Multi-Agente
 
 > Sistema inteligente de análise de CNPJ para Instituições de Ensino Superior, reduzindo tempo de análise de 30 minutos para menos de 30 segundos.
